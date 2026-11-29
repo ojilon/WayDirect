@@ -5,6 +5,7 @@ import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.util.Log;
 import android.view.inputmethod.EditorInfo;
 import android.widget.ArrayAdapter;
 import android.widget.Toast;
@@ -43,6 +44,8 @@ import java.util.Comparator;
 import java.util.List;
 
 public class TransferFragment extends Fragment {
+
+    private static final String TAG = "TransferFragment";
 
     private FragmentTransferBinding binding;
 
@@ -337,6 +340,7 @@ public class TransferFragment extends Fragment {
     private void runSearchTab() {
         String query = binding.searchInput.getText() != null
                 ? binding.searchInput.getText().toString().trim() : "";
+        Log.d(TAG, "runSearchTab query=\"" + query + "\"");
         if (query.isEmpty()) {
             Toast.makeText(getContext(), "Enter a file name to search", Toast.LENGTH_SHORT).show();
             return;
@@ -348,9 +352,11 @@ public class TransferFragment extends Fragment {
         }
         String out = dir + "/transfer-search-tab.json";
         PathCache.remember("transfer-search-tab", out);
+        Log.d(TAG, "runSearchTab calling native searchIndexAsync out=" + out + " max=50 query=\"" + query + "\"");
         binding.searchResultsHint.setText("Searchingâ€¦");
         NativeEngine.searchIndexAsync(requireContext(), query, 50, out, rawJson -> {
             if (binding == null) return;
+            Log.d(TAG, "runSearchTab native callback rawJson=" + rawJson);
             if ("busy".equals(PathCache.reason(rawJson))) {
                 binding.searchResultsHint.setText("Busy â€” try again");
                 return;
@@ -363,6 +369,7 @@ public class TransferFragment extends Fragment {
     private void renderSearchResults(String content) {
         List<FileItem> rows = new ArrayList<>();
         List<String> folders = new ArrayList<>();
+        int dirs = 0;
         if (content != null) {
             try {
                 JSONArray matches = new JSONObject(content).optJSONArray("matches");
@@ -370,7 +377,10 @@ public class TransferFragment extends Fragment {
                     for (int i = 0; i < matches.length(); i++) {
                         String path = matches.getString(i);
                         File f = new File(path);
-                        rows.add(new FileItem(f.getName(), path, "File", false, 0));
+                        boolean isDir = f.isDirectory();
+                        if (isDir) dirs++;
+                        rows.add(new FileItem(f.getName(), path,
+                                isDir ? "Folder â€” tap to browse" : "File", isDir, 0));
                         String parent = f.getParent();
                         if (parent != null && !folders.contains(parent)) {
                             folders.add(parent);
@@ -381,6 +391,7 @@ public class TransferFragment extends Fragment {
                 e.printStackTrace();
             }
         }
+        Log.d(TAG, "renderSearchResults rows=" + rows.size() + " dirs=" + dirs + " syntheticFolders=" + folders.size());
         for (String folder : folders) {
             File f = new File(folder);
             rows.add(new FileItem(f.getName(), folder, "Folder â€” tap to browse", true, 0));
@@ -755,7 +766,10 @@ public class TransferFragment extends Fragment {
     }
 
     private void uploadSearchSelected() {
-        List<String> files = filesOnly(searchAdapter.getSelectedPaths());
+        List<String> selected = searchAdapter.getSelectedPaths();
+        Log.d(TAG, "uploadSearchSelected selected=" + (selected == null ? 0 : selected.size()));
+        List<String> files = filesOnly(selected);
+        Log.d(TAG, "uploadSearchSelected after folder-expansion files=" + files.size());
         if (files.isEmpty()) {
             Toast.makeText(getContext(), "Tick files to send first", Toast.LENGTH_SHORT).show();
             return;
@@ -766,16 +780,44 @@ public class TransferFragment extends Fragment {
         uploadPaths(files);
     }
 
+    /**
+     * Keep files as-is; if a folder is selected, expand it recursively so every
+     * file under it is sent one by one (deepest-first, sorted).
+     */
     private static List<String> filesOnly(List<String> paths) {
         List<String> files = new ArrayList<>();
         if (paths == null) return files;
         for (String path : paths) {
-            if (path != null && new File(path).isFile()) files.add(path);
+            if (path == null) continue;
+            File f = new File(path);
+            if (f.isDirectory()) {
+                Log.d(TAG, "filesOnly expanding folder \"" + path + "\"");
+                collectFilesUnder(f, files);
+            } else if (f.isFile()) {
+                Log.d(TAG, "filesOnly adding file \"" + path + "\"");
+                files.add(path);
+            } else {
+                Log.d(TAG, "filesOnly skipping missing path \"" + path + "\"");
+            }
         }
         return files;
     }
 
+    private static void collectFilesUnder(File dir, List<String> out) {
+        File[] children = dir.listFiles();
+        if (children == null) return;
+        Arrays.sort(children, Comparator.comparing(File::getName));
+        for (File c : children) {
+            if (c.isDirectory()) {
+                collectFilesUnder(c, out);
+            } else if (c.isFile()) {
+                out.add(c.getAbsolutePath());
+            }
+        }
+    }
+
     private void uploadPaths(List<String> files) {
+        Log.d(TAG, "uploadPaths total=" + files.size());
         if (!TransferQueue.save(requireContext(), files)) {
             Toast.makeText(getContext(), "Cannot save queue", Toast.LENGTH_SHORT).show();
             return;
@@ -809,6 +851,7 @@ public class TransferFragment extends Fragment {
             return;
         }
         String path = paths.get(index);
+        Log.d(TAG, "uploadNext [" + (index + 1) + "/" + paths.size() + "] sending " + path);
         setQueueStatus("Queue: sending " + (index + 1) + "/" + paths.size());
         appendLog("[" + (index + 1) + "/" + paths.size() + "] " + new File(path).getName());
         TransferQueue.setStatus(requireContext(), path, "sending");

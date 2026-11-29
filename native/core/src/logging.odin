@@ -76,7 +76,8 @@ log :: proc(level: LogLevel, tag: string, msg: string) {
 			prefix = "[E]"
 		}
 		// Use stderr explicitly; WASI/host builds have it.
-		fmt.fprintf(os.stream_from_handle(os.stderr), "%s[%s] %s\n", prefix, tag, msg)
+		// New core:os equivalent for converting ^os.File to io.Stream / io.Writer
+		fmt.wprintfln(os.to_writer(os.stderr), "%s[%s] %s", prefix, tag, msg)
 	}
 }
 
