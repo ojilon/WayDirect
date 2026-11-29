@@ -153,6 +153,16 @@ static void walk_dir(struct WalkCtx *ctx, const char *dir, int depth) {
         if (stat(full, &st) != 0) continue;
 
         if (S_ISDIR(st.st_mode)) {
+            /* Index the folder itself (kind=folder) so folder names are
+               searchable, then recurse into it. */
+            if (!ctx->first) fputc(',', ctx->fp);
+            ctx->first = 0;
+            fprintf(ctx->fp, "{\"path\":\"");
+            json_escape_fp(ctx->fp, full);
+            fprintf(ctx->fp, "\",\"size\":%lld,\"mtime\":%lld,\"kind\":\"folder\"}",
+                    (long long)0, (long long)st.st_mtime);
+            ctx->count++;
+            fprintf(stderr, "[wayer] walk_dir folder %s\n", full);
             walk_dir(ctx, full, depth + 1);
             continue;
         }
@@ -168,6 +178,8 @@ static void walk_dir(struct WalkCtx *ctx, const char *dir, int depth) {
                 (long long)st.st_mtime,
                 kind_from_name(ent->d_name));
         ctx->count++;
+        fprintf(stderr, "[wayer] walk_dir file %s kind=%s\n", full,
+                kind_from_name(ent->d_name));
     }
     closedir(dp);
 }
@@ -376,12 +388,18 @@ struct SearchUd {
 
 static void search_cb(const char *path, long long size, long long mtime,
                       const char *kind, void *ud) {
-    (void)size; (void)mtime; (void)kind;
     struct SearchUd *su = (struct SearchUd *)ud;
+    /* Match against the basename (file/folder name) only, not the full path,
+       so a query like "whatsapp" returns items whose NAME contains "whatsapp",
+       not every file that happens to live inside a WhatsApp folder. */
+    const char *base = basename_c(path);
     char tmp[WAYDIRECT_PATH_MAX];
-    snprintf(tmp, sizeof(tmp), "%s", path);
+    snprintf(tmp, sizeof(tmp), "%s", base ? base : path);
     ascii_lower_inplace(tmp);
-    if (su->q_lower[0] && strstr(tmp, su->q_lower) == NULL) return;
+    int matched = (su->q_lower[0] == 0) || (strstr(tmp, su->q_lower) != NULL);
+    fprintf(stderr, "[wayer] search_cb path=%s base=%s q=%s matched=%d\n",
+            path, base ? base : "", su->q_lower, matched);
+    if (!matched) return;
     su->total++;
     if (su->kept >= su->max_results) return;
     if (!su->first_match) fputc(',', su->out);

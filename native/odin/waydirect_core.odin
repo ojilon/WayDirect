@@ -314,6 +314,9 @@ dispatch_action :: proc(action_id: int, payload: string) -> cstring {
 		if query_from < len(parts) {
 			query = strings.join(parts[query_from:], "|", context.temp_allocator)
 		}
+		core_heart.info("TransferSearch",
+			fmt.tprintf("SEARCH_INDEX query=%s max_results=%d out=%s index=%s",
+				query, max_results, parts[0], parts[1]))
 		return reply(storage.search_index_to_file_odin(query, max_results, parts[0], parts[1]))
 
 	case ACTION_READ_TEXT_FILE:

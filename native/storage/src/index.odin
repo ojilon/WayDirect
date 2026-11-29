@@ -29,8 +29,10 @@
 package storage
 
 import "core:c"
+import "core:fmt"
 import "core:strings"
 
+import core_heart "../../core/src"
 import fs "../../file_system_bridge/src"
 
 // ---------------------------------------------------------------------------
@@ -86,6 +88,9 @@ search_index_to_file_odin :: proc(query: string, max_results: u64, out_path: str
 	if limit > 200 {
 		limit = 200
 	}
+	core_heart.info("TransferSearch",
+		fmt.tprintf("search_index_to_file_odin query=%s limit=%d out=%s index=%s",
+			query, limit, out_path, index_path))
 	return string(search_index_to_file(fs.cs(query), limit, fs.cs(out_path), fs.cs(index_path)))
 }
 
