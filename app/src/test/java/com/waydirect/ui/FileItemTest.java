@@ -12,18 +12,18 @@ public class FileItemTest {
     public void holdsFields() {
         FileItem item = new FileItem("photo.jpg", "/sdcard/photo.jpg", "2.0 MB", false, 2_000_000);
 
-        assertEquals("photo.jpg", item.getName());
-        assertEquals("/sdcard/photo.jpg", item.getPath());
-        assertEquals("2.0 MB", item.getDetails());
-        assertFalse(item.isDirectory());
-        assertEquals(2_000_000L, item.getSizeBytes());
+        assertEquals("photo.jpg", item.name);
+        assertEquals("/sdcard/photo.jpg", item.path);
+        assertEquals("2.0 MB", item.details);
+        assertFalse(item.directory);
+        assertEquals(2_000_000L, item.sizeBytes);
     }
 
     @Test
     public void directoryFlag() {
         FileItem dir = new FileItem("DCIM", "/sdcard/DCIM", "Folder", true, 0);
-        assertTrue(dir.isDirectory());
-        assertEquals(0L, dir.getSizeBytes());
+        assertTrue(dir.directory);
+        assertEquals(0L, dir.sizeBytes);
     }
 }
 

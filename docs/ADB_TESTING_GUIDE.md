@@ -11,7 +11,7 @@ This guide covers the full build → install → run → test cycle using `adb` 
 | **Odin compiler** | `https://odin-lang.org` | Builds native `.odin` sources |
 | **Android NDK r30** | `D:\Dev\AndroidCLI\sdk\ndk\30.0.16248370` (example) | `clang++` for C/C++ FFI files |
 | **Android SDK** | `D:\Dev\AndroidCLI\sdk` (example) | `adb`, `aapt2`, platform tools |
-| **JDK 17** | `JAVA_HOME` | Gradle / Android Gradle Plugin |
+| **JDK 21** | `JAVA_HOME` | Gradle / Android Gradle Plugin |
 | **Gradle** | `gradlew` wrapper in repo root | Packages Java + resources + `.so` into APK |
 | **Physical Android device** | USB debugging enabled | Test target |
 

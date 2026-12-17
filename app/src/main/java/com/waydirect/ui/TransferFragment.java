@@ -534,7 +534,6 @@ public class TransferFragment extends Fragment {
                 e.printStackTrace();
             }
         }
-        Log.d(TAG, "renderSearchResults rows=" + rows.size() + " dirs=" + dirs + " syntheticFolders=" + folders.size());
         for (String folder : folders) {
             File f = new File(folder);
             rows.add(new FileItem(f.getName(), folder, "Folder — tap to browse", true, 0));
@@ -827,9 +826,7 @@ public class TransferFragment extends Fragment {
 
     private void uploadSearchSelected() {
         List<String> selected = searchAdapter.getSelectedPaths();
-        Log.d(TAG, "uploadSearchSelected selected=" + (selected == null ? 0 : selected.size()));
         List<String> files = filesOnly(selected);
-        Log.d(TAG, "uploadSearchSelected after folder-expansion files=" + files.size());
         if (files.isEmpty()) {
             Toast.makeText(getContext(), "Tick files to send first", Toast.LENGTH_SHORT).show();
             return;
@@ -844,6 +841,22 @@ public class TransferFragment extends Fragment {
      * Keep files as-is; if a folder is selected, expand it recursively so every
      * file under it is sent one by one (deepest-first, sorted).
      */
+
+    /** Depth-first collect of files under a directory (sorted per folder). */
+    private static void collectFilesUnder(File dir, List<String> out) {
+        if (dir == null || !dir.isDirectory()) return;
+        File[] children = dir.listFiles();
+        if (children == null) return;
+        Arrays.sort(children, Comparator.comparing(f -> f.getName().toLowerCase()));
+        for (File c : children) {
+            if (c.isDirectory()) {
+                collectFilesUnder(c, out);
+            } else if (c.isFile()) {
+                out.add(c.getAbsolutePath());
+            }
+        }
+    }
+
     private static List<String> filesOnly(List<String> paths) {
         List<String> files = new ArrayList<>();
         if (paths == null) return files;
@@ -851,13 +864,9 @@ public class TransferFragment extends Fragment {
             if (path == null) continue;
             File f = new File(path);
             if (f.isDirectory()) {
-                Log.d(TAG, "filesOnly expanding folder \"" + path + "\"");
                 collectFilesUnder(f, files);
             } else if (f.isFile()) {
-                Log.d(TAG, "filesOnly adding file \"" + path + "\"");
                 files.add(path);
-            } else {
-                Log.d(TAG, "filesOnly skipping missing path \"" + path + "\"");
             }
         }
         return files;

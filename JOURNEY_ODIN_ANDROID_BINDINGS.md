@@ -44,7 +44,7 @@ odin bundle android app -minimum-os-version:29 -out:example.apk
 |-----------|---------|--------|
 | **Odin compiler (installed)** | `dev-2026-11:9a6991685` | `odin.exe version` |
 | Odin target (project docs) | `dev-2025-10` | `README.md`, `native/MODULES.md` |
-| Android NDK | `29.0.14206865` (r29) | `app/build.gradle:17`, `gradle.properties:17` |
+| Android NDK | `30.0.16248370` (r30) | `app/build.gradle`, `gradle.properties` |
 | Android SDK compileSdk | `36` | `app/build.gradle:15` |
 | targetSdk | `34` | `app/build.gradle:26` |
 | minSdk | `26` | `app/build.gradle:25` |
@@ -131,7 +131,7 @@ The bundler adds `classes.dex` (with `org.odin_lang.OdinActivity`) and signs. Th
 
 1. **Odin drift**: Project targets `dev-2025-10`; installed compiler is `dev-2026-11`. Run `odin check native/odin` and `odin build native/odin -target:linux_arm64 -subtarget:android -vet -strict-style` to catch syntax drift (the Oct 2025 fixes in `ERROR_ANALYSIS.md` may no longer apply or may differ).
 2. **Duplicate ABI filter** in `gradle.properties` lines 32-33 (`aurora.abiFilters=arm64-v8a` twice) — remove the duplicate.
-3. Keep NDK r29 (`29.0.14206865`), compileSdk 36, targetSdk 34, minSdk 26, CMake 3.22.1, C++23 — these are coherent and current.
+3. Keep NDK r30 (`30.0.16248370`), compileSdk 36, targetSdk 34, minSdk 26, CMake 3.22.1, C++23 — these are coherent and current.
 
 ### Phase 2 — Replace `waydirect_engine.c` with Odin JNI using official bindings
 
