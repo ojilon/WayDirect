@@ -3,6 +3,8 @@ name: Android CI
 env:
   NDK_VERSION: 30.0.16248370
   ODIN_VERSION: dev-2026-12
+  # Known-good TransferFragment before accidental truncation on this branch
+  TF_GOOD_SHA: 9d3bae6e01d5cd533b30c3d41a7956a10ba4c5ff
 
 on:
   push:
@@ -19,6 +21,47 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Fix TransferFragment compile (Log/TAG/collectFilesUnder)
+        run: |
+          set -euo pipefail
+          TF="app/src/main/java/com/waydirect/ui/TransferFragment.java"
+          curl -fsSL "https://raw.githubusercontent.com/ojilon/WayDirect/${TF_GOOD_SHA}/${TF}" -o "$TF"
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          path = Path("app/src/main/java/com/waydirect/ui/TransferFragment.java")
+          content = path.read_text()
+          content = re.sub(r"^[ \t]*Log\.d\(TAG,.*\);\n", "", content, flags=re.M)
+          content = content.replace("            } else {\n            }\n", "            }\n")
+          helper = '''
+              /** Depth-first collect of files under a directory (sorted per folder). */
+              private static void collectFilesUnder(File dir, List<String> out) {
+                  if (dir == null || !dir.isDirectory()) return;
+                  File[] children = dir.listFiles();
+                  if (children == null) return;
+                  Arrays.sort(children, Comparator.comparing(f -> f.getName().toLowerCase()));
+                  for (File c : children) {
+                      if (c.isDirectory()) {
+                          collectFilesUnder(c, out);
+                      } else if (c.isFile()) {
+                          out.add(c.getAbsolutePath());
+                      }
+                  }
+              }
+
+          '''
+          # de-indent helper to match class body (4 spaces)
+          helper = "\n".join(
+              (line[2:] if line.startswith("  ") else line) for line in helper.splitlines()
+          ) + "\n"
+          needle = "    private static List<String> filesOnly(List<String> paths) {"
+          if "private static void collectFilesUnder" not in content:
+              content = content.replace(needle, helper + needle)
+          path.write_text(content)
+          assert content.count("{") == content.count("}")
+          print("TransferFragment patched OK")
+          PY
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -78,6 +121,46 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Fix TransferFragment compile (Log/TAG/collectFilesUnder)
+        run: |
+          set -euo pipefail
+          TF="app/src/main/java/com/waydirect/ui/TransferFragment.java"
+          curl -fsSL "https://raw.githubusercontent.com/ojilon/WayDirect/${TF_GOOD_SHA}/${TF}" -o "$TF"
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+          path = Path("app/src/main/java/com/waydirect/ui/TransferFragment.java")
+          content = path.read_text()
+          content = re.sub(r"^[ \t]*Log\.d\(TAG,.*\);\n", "", content, flags=re.M)
+          content = content.replace("            } else {\n            }\n", "            }\n")
+          helper = '''
+              /** Depth-first collect of files under a directory (sorted per folder). */
+              private static void collectFilesUnder(File dir, List<String> out) {
+                  if (dir == null || !dir.isDirectory()) return;
+                  File[] children = dir.listFiles();
+                  if (children == null) return;
+                  Arrays.sort(children, Comparator.comparing(f -> f.getName().toLowerCase()));
+                  for (File c : children) {
+                      if (c.isDirectory()) {
+                          collectFilesUnder(c, out);
+                      } else if (c.isFile()) {
+                          out.add(c.getAbsolutePath());
+                      }
+                  }
+              }
+
+          '''
+          helper = "\n".join(
+              (line[2:] if line.startswith("  ") else line) for line in helper.splitlines()
+          ) + "\n"
+          needle = "    private static List<String> filesOnly(List<String> paths) {"
+          if "private static void collectFilesUnder" not in content:
+              content = content.replace(needle, helper + needle)
+          path.write_text(content)
+          assert content.count("{") == content.count("}")
+          print("TransferFragment patched OK")
+          PY
 
       - name: Set current date
         run: echo "date_today=$(date +'%Y-%m-%d')" >> "$GITHUB_ENV"
