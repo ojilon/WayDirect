@@ -11,7 +11,6 @@ import androidx.core.view.GravityCompat; // END drawer for appearance sidebar
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
-import com.waydirect.R;
 import com.waydirect.bridge.AppDirs;       // external storage root for index
 import com.waydirect.bridge.NativeCache;   // fallback path for day JSON
 import com.waydirect.bridge.NativeEngine;  // buildIndexAsync + groupIndexByDayAsync
@@ -49,7 +48,7 @@ import java.util.List;
  * Always guard {@code if (binding == null) return;} after async work.
  *
  * <h3>User routes</h3>
- * Shortcut buttons call {@link MainActivity#navigateTo(int)} with nav ids.
+ * Shortcut buttons call {@link MainActivity#switchToScreen(String)} with screen names.
  * File tap → {@link FileOpenHelper#open} (same as Files tab).
  *
  * Logs: {@code logs/home/YYYY-MM-DD.log} via {@link RouteLogger}.
@@ -122,11 +121,11 @@ public class HomeFragment extends Fragment implements DaySectionAdapter.Listener
 
         // Shortcut chips → MainActivity swaps the visible Fragment (bottom nav)
         binding.actionFiles.setOnClickListener(v ->
-                ((MainActivity) requireActivity()).navigateTo(R.id.nav_files));
+                ((MainActivity) requireActivity()).switchToScreen("files"));
         binding.actionTransfer.setOnClickListener(v ->
-                ((MainActivity) requireActivity()).navigateTo(R.id.nav_transfer));
+                ((MainActivity) requireActivity()).switchToScreen("transfer"));
         binding.actionStorage.setOnClickListener(v ->
-                ((MainActivity) requireActivity()).navigateTo(R.id.nav_storage));
+                ((MainActivity) requireActivity()).switchToScreen("storage"));
         binding.actionTerminal.setOnClickListener(v ->
                 Toast.makeText(getContext(), "Terminal – coming soon", Toast.LENGTH_SHORT).show());
 
