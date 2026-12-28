@@ -6,7 +6,7 @@ env:
 
 on:
   push:
-    branches: [ main, ci/apk-builds, experiment/use_official_odin_android_bindings ]
+    branches: [ main, refactor/improve_duplicates_route ]
   pull_request:
     branches: [ main ]
   workflow_dispatch:
