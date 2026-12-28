@@ -12,6 +12,7 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import com.waydirect.databinding.ActivityImageBinding;
 import com.waydirect.logic.FileNames;
+import com.waydirect.logic.ImageSampling;
 
 /**
  * Full-window image viewer.
@@ -21,6 +22,7 @@ import com.waydirect.logic.FileNames;
 public class ImageActivity extends AppCompatActivity {
 
     public static final String EXTRA_FILE_PATH = "file_path";
+    private static final int MAX_SIDE = 2048;
 
     private ActivityImageBinding binding;
 
@@ -58,11 +60,8 @@ public class ImageActivity extends AppCompatActivity {
         bounds.inJustDecodeBounds = true;
         BitmapFactory.decodeFile(path, bounds);
 
-        int sample = 1;
-        int maxSide = 2048;
-        while (bounds.outWidth / sample > maxSide || bounds.outHeight / sample > maxSide) {
-            sample *= 2;
-        }
+        // TODO: candidate for native/ (image decode + downsample could move to a C++ decoder)
+        int sample = ImageSampling.sampleSize(bounds.outWidth, bounds.outHeight, MAX_SIDE);
 
         BitmapFactory.Options opts = new BitmapFactory.Options();
         opts.inSampleSize = sample;
