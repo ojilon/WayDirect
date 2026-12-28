@@ -1,4 +1,4 @@
-package com.waydirect.ui;
+package com.waydirect.screen;
 
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;

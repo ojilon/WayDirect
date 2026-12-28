@@ -1,4 +1,4 @@
-package com.waydirect.ui;
+package com.waydirect.screen;
 
 /**
  * In-process memory of the last folder each browser left open.

@@ -1,4 +1,4 @@
-package com.waydirect.ui;
+package com.waydirect.screen;
 
 /**
  * One row in a file list (Files, Transfer search/browse, Cleaner, session queue).

@@ -1,4 +1,4 @@
-package com.waydirect.ui;
+package com.waydirect.screen;
 
 import android.content.Context;
 import android.graphics.Canvas;

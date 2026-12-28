@@ -1,4 +1,4 @@
-package com.waydirect.ui;
+package com.waydirect.screen;
 
 import java.util.ArrayList;
 import java.util.List;

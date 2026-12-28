@@ -23,10 +23,6 @@ import com.waydirect.logic.ThemePrefs;
 import com.waydirect.logic.UiChrome;
 import com.waydirect.databinding.FragmentHomeBinding; // generated from fragment_home.xml
 import com.waydirect.transfer.RecentTransfersStore;
-import com.waydirect.ui.DaySection;
-import com.waydirect.ui.DaySectionAdapter;
-import com.waydirect.ui.FileAdapter;
-import com.waydirect.ui.FileOpenHelper;
 
 import org.json.JSONArray;
 import org.json.JSONObject;

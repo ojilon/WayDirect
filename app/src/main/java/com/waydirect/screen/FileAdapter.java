@@ -1,4 +1,4 @@
-package com.waydirect.ui;
+package com.waydirect.screen;
 
 // Android view inflation + widgets (the row UI lives in XML; we fill it here).
 import android.view.LayoutInflater;   // turns R.layout.item_file XML into a View tree

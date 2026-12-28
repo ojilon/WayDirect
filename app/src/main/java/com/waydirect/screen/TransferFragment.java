@@ -32,9 +32,6 @@ import com.waydirect.storage.FileIndexer;
 import com.waydirect.transfer.RecentTransfersStore;
 import com.waydirect.transfer.TransferController;
 import com.waydirect.transfer.TransferQueue;
-import com.waydirect.ui.BrowseSession;
-import com.waydirect.ui.FileAdapter;
-import com.waydirect.ui.FileItem;
 import com.waydirect.utils.FormatSizes;
 
 import org.json.JSONArray;

@@ -28,10 +28,6 @@ import com.waydirect.bridge.PathRegistry;
 import com.waydirect.logic.ThemePrefs;
 import com.waydirect.databinding.FragmentFilesBinding;
 import com.waydirect.storage.FileMutator;
-import com.waydirect.ui.BrowseSession;
-import com.waydirect.ui.FileAdapter;
-import com.waydirect.ui.FileItem;
-import com.waydirect.ui.FileOpenHelper;
 import com.waydirect.utils.FormatSizes;
 
 import org.json.JSONArray;

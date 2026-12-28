@@ -13,8 +13,6 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import com.waydirect.bridge.NativeEngine;
 import com.waydirect.bridge.PathRegistry;
 import com.waydirect.databinding.FragmentInternalBinding;
-import com.waydirect.ui.FileAdapter;
-import com.waydirect.ui.FileItem;
 import com.waydirect.utils.FormatSizes;
 
 import java.io.File;
