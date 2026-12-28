@@ -1,4 +1,4 @@
-package com.waydirect.core;
+package com.waydirect.logic;
 
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -88,4 +88,3 @@ public final class ThemePrefs {
         return context.getApplicationContext().getSharedPreferences(PREFS, Context.MODE_PRIVATE);
     }
 }
-

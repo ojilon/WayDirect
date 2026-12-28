@@ -19,9 +19,9 @@ import androidx.fragment.app.Fragment;
 import com.waydirect.R;
 import com.waydirect.bridge.NativeEngine;
 import com.waydirect.databinding.ActivityMainBinding;
-import com.waydirect.screen.*;          // we will move the Fragments here later
-import com.waydirect.logic.ThemePrefs;  // temporary, will move later
-import com.waydirect.logic.UiChrome;    // temporary
+//import com.waydirect.screen.*;          // we will move the Fragments here later
+import com.waydirect.logic.ThemePrefs;  
+import com.waydirect.logic.UiChrome;    
 
 /**
  * Main entry Activity.

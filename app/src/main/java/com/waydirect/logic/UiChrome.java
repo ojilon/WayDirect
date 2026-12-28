@@ -1,4 +1,4 @@
-package com.waydirect.core;
+package com.waydirect.logic;
 
 import android.app.Activity;
 import android.os.Build;
@@ -42,4 +42,3 @@ public final class UiChrome {
         }
     }
 }
-
