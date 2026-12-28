@@ -11,6 +11,7 @@ import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.waydirect.databinding.ActivityVideoBinding;
+import com.waydirect.logic.FileNames;
 
 import java.io.File;
 
@@ -48,8 +49,7 @@ public class VideoActivity extends AppCompatActivity {
         binding.btnClose.setOnClickListener(v -> finish());
         binding.videoPath.setText(path);
 
-        String name = path.substring(path.lastIndexOf('/') + 1);
-        binding.toolbar.setTitle(name);
+        binding.toolbar.setTitle(FileNames.of(path));
 
         playVideo(path);
     }

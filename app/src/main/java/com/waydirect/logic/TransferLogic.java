@@ -154,12 +154,9 @@ public final class TransferLogic {
             }
         }
 
-        if (!path.equals(FileIndexer.DEFAULT_ROOT) && path.contains("/")) {
-            int slash = path.lastIndexOf('/');
-            if (slash > 0) {
-                String parent = path.substring(0, slash);
-                items.add(0, new FileItem("..", parent, "Up", true, 0));
-            }
+        String parent = FileNames.parent(path);
+        if (!path.equals(FileIndexer.DEFAULT_ROOT) && !parent.isEmpty()) {
+            items.add(0, new FileItem("..", parent, "Up", true, 0));
         }
 
         browseFiles.clear();

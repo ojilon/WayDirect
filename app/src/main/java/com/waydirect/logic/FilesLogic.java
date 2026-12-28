@@ -96,9 +96,8 @@ public final class FilesLogic {
     }
 
     public String parentOfPath(String path) {
-        if (path == null) return null;
-        int slash = path.lastIndexOf('/');
-        return slash > 0 ? path.substring(0, slash) : null;
+        String parent = FileNames.parent(path);
+        return parent.isEmpty() ? null : parent;
     }
 
     public void loadDirectory(Context context, String path, Listener listener) {

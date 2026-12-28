@@ -11,6 +11,7 @@ import android.widget.Toast;
 import androidx.appcompat.app.AppCompatActivity;
 
 import com.waydirect.databinding.ActivityImageBinding;
+import com.waydirect.logic.FileNames;
 
 /**
  * Full-window image viewer.
@@ -46,8 +47,7 @@ public class ImageActivity extends AppCompatActivity {
         binding.btnClose.setOnClickListener(v -> finish());
         binding.imagePath.setText(path);
 
-        String name = path.substring(path.lastIndexOf('/') + 1);
-        binding.toolbar.setTitle(name);
+        binding.toolbar.setTitle(FileNames.of(path));
 
         loadImage(path);
     }

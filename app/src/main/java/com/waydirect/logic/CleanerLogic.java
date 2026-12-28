@@ -273,7 +273,7 @@ public final class CleanerLogic {
     }
 
     private static String fileName(String path) {
-        return path.substring(path.lastIndexOf('/') + 1);
+        return FileNames.of(path);
     }
 
     private static String formatDate(long mtimeUnix) {

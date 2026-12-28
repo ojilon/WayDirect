@@ -27,12 +27,7 @@ public final class PreviewLogic {
     }
 
     public static String fileName(String path) {
-        if (path == null) return "";
-        int slash = path.lastIndexOf('/');
-        if (slash >= 0 && slash < path.length() - 1) {
-            return path.substring(slash + 1);
-        }
-        return path;
+        return FileNames.of(path);
     }
 
     /** Turn the native read-text JSON into display text. Never throws. */
