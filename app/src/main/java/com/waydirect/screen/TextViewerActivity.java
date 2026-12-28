@@ -11,15 +11,13 @@ import androidx.appcompat.app.AppCompatActivity;
 import com.waydirect.bridge.NativeEngine;
 import com.waydirect.bridge.RouteLogger;
 import com.waydirect.databinding.ActivityTextViewerBinding;
-
-import org.json.JSONArray;
-import org.json.JSONObject;
+import com.waydirect.logic.PreviewLogic;
 
 /**
  * Lightweight viewer for text-like files: .txt .json .md .html .htm .xml .csv .log .odin .java .c .h
  *
  * Heavy read is done by native ACTION_READ_TEXT_FILE (capped, binary refused).
- * Java only formats and displays. Not a full editor yet — read-only foundation.
+ * {@link PreviewLogic} parses/formats the reply; this screen only displays it.
  *
  * Launch: TextViewerActivity.open(context, absolutePath);
  */
@@ -51,11 +49,7 @@ public class TextViewerActivity extends AppCompatActivity {
             return;
         }
 
-        String name = filePath;
-        int slash = filePath.lastIndexOf('/');
-        if (slash >= 0 && slash < filePath.length() - 1) name = filePath.substring(slash + 1);
-
-        binding.toolbar.setTitle(name);
+        binding.toolbar.setTitle(PreviewLogic.fileName(filePath));
         binding.toolbar.setNavigationOnClickListener(v -> finish());
         binding.btnClose.setOnClickListener(v -> finish());
         binding.filePathLabel.setText(filePath);
@@ -69,57 +63,20 @@ public class TextViewerActivity extends AppCompatActivity {
     private void loadViaNative() {
         NativeEngine.readTextFileAsync(filePath, MAX_BYTES, rawJson -> {
             if (isFinishing() || binding == null) return;
-            try {
-                JSONObject data = new JSONObject(rawJson);
-                if (data.has("error")) {
-                    String err = data.optString("error", "error");
-                    RouteLogger.error(this, ROUTE, "native_error " + err);
-                    binding.content.setText("Cannot open: " + err);
-                    return;
-                }
-                if (data.optBoolean("binary", false)) {
-                    binding.content.setText("Binary file — not shown.\nSize: " + data.optLong("size", 0) + " bytes");
-                    return;
-                }
-                JSONArray lines = data.optJSONArray("lines");
-                StringBuilder sb = new StringBuilder();
-                if (lines != null) {
-                    for (int i = 0; i < lines.length(); i++) {
-                        if (i > 0) sb.append('\n');
-                        sb.append(lines.optString(i));
-                    }
-                } else if (data.has("text")) {
-                    sb.append(data.optString("text", ""));
-                }
-                if (data.optBoolean("truncated", false)) {
-                    sb.append("\n\n… truncated (native cap)");
-                }
-                String body = sb.length() == 0 ? "(empty file)" : sb.toString();
-                // Light pretty-print for JSON
-                if (filePath.toLowerCase().endsWith(".json")) {
-                    body = tryPrettyJson(body);
-                }
-                binding.content.setText(body);
-                RouteLogger.step(this, ROUTE, "ok", "chars=" + body.length());
-            } catch (Exception e) {
-                RouteLogger.error(this, ROUTE, "parse " + e.getMessage());
-                binding.content.setText("Failed to parse preview.\n" + e.getMessage());
-            }
+            PreviewLogic.Preview preview = PreviewLogic.parse(rawJson, filePath);
+            logPreview(preview);
+            binding.content.setText(preview.text);
         });
     }
 
-    private static String tryPrettyJson(String raw) {
-        try {
-            String t = raw.trim();
-            if (t.startsWith("{")) {
-                return new JSONObject(t).toString(2);
-            }
-            if (t.startsWith("[")) {
-                return new org.json.JSONArray(t).toString(2);
-            }
-        } catch (Exception ignored) {
+    private void logPreview(PreviewLogic.Preview preview) {
+        if (preview.parseError != null) {
+            RouteLogger.error(this, ROUTE, "parse " + preview.parseError);
+        } else if (preview.nativeError != null) {
+            RouteLogger.error(this, ROUTE, "native_error " + preview.nativeError);
+        } else {
+            RouteLogger.step(this, ROUTE, "ok", "chars=" + preview.text.length());
         }
-        return raw;
     }
 
     @Override
