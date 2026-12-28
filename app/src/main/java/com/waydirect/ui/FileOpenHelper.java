@@ -2,6 +2,11 @@ package com.waydirect.ui;
 
 import android.content.Context; // Activity / Fragment context — needed to start the viewer Intent
 
+import com.waydirect.screen.DocumentActivity;
+import com.waydirect.screen.ImageActivity;
+import com.waydirect.screen.TextViewerActivity;
+import com.waydirect.screen.VideoActivity;
+
 /**
  * Single entry point: "user tapped a file" → correct viewer Activity.
  *

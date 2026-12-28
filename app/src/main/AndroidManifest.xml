@@ -24,22 +24,22 @@
         </activity>
 
         <activity
-            android:name=".ui.DocumentActivity"
+            android:name=".screen.DocumentActivity"
             android:theme="@style/Theme.WayDirect"
             android:exported="false" />
 
         <activity
-            android:name=".ui.TextViewerActivity"
+            android:name=".screen.TextViewerActivity"
             android:theme="@style/Theme.WayDirect"
             android:exported="false" />
 
         <activity
-            android:name=".ui.ImageActivity"
+            android:name=".screen.ImageActivity"
             android:theme="@style/Theme.WayDirect"
             android:exported="false" />
 
         <activity
-            android:name=".ui.VideoActivity"
+            android:name=".screen.VideoActivity"
             android:theme="@style/Theme.WayDirect"
             android:exported="false"
             android:configChanges="orientation|screenSize" />
