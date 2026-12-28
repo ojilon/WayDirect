@@ -1,4 +1,4 @@
-package com.waydirect.utils;
+package com.waydirect.util;
 
 import org.junit.Test;
 

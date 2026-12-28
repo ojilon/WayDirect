@@ -17,7 +17,7 @@ import com.waydirect.logic.GlassBlur;
 import com.waydirect.logic.ThemePrefs;
 import com.waydirect.logic.UiChrome;
 import com.waydirect.databinding.FragmentStorageBinding; // fragment_storage.xml
-import com.waydirect.utils.FormatSizes;
+import com.waydirect.util.FormatSizes;
 
 import org.json.JSONObject;
 

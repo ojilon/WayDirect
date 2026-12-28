@@ -1,5 +1,5 @@
-// File path: com/example/WayDirect/utils/TextSanitizer.java
-package com.waydirect.utils;
+// File path: com/example/WayDirect/util/TextSanitizer.java
+package com.waydirect.util;
 
 /**
  * Pure formatting utilities that don't depend on Android or complex IO.

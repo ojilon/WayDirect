@@ -1,6 +1,6 @@
 package com.waydirect.storage;
 
-import com.waydirect.utils.TextSanitizer;
+import com.waydirect.util.TextSanitizer;
 
 import java.io.File;
 import java.io.FileWriter;

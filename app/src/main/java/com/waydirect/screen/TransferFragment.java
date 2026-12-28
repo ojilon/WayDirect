@@ -32,7 +32,7 @@ import com.waydirect.storage.FileIndexer;
 import com.waydirect.transfer.RecentTransfersStore;
 import com.waydirect.transfer.TransferController;
 import com.waydirect.transfer.TransferQueue;
-import com.waydirect.utils.FormatSizes;
+import com.waydirect.util.FormatSizes;
 
 import org.json.JSONArray;
 import org.json.JSONObject;

@@ -1,7 +1,7 @@
 package com.waydirect.network;
 
 import com.waydirect.logic.Config;
-import com.waydirect.utils.TextSanitizer;
+import com.waydirect.util.TextSanitizer;
 
 import java.io.DataInputStream;
 import java.io.DataOutputStream;

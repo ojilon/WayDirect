@@ -28,7 +28,7 @@ import com.waydirect.bridge.PathRegistry;
 import com.waydirect.logic.ThemePrefs;
 import com.waydirect.databinding.FragmentFilesBinding;
 import com.waydirect.storage.FileMutator;
-import com.waydirect.utils.FormatSizes;
+import com.waydirect.util.FormatSizes;
 
 import org.json.JSONArray;
 import org.json.JSONException;

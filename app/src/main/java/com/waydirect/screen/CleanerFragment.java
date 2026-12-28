@@ -28,7 +28,7 @@ import com.waydirect.bridge.PathCache;
 import com.waydirect.bridge.PathRegistry;
 import com.waydirect.databinding.FragmentCleanerBinding;
 import com.waydirect.storage.FileMutator;
-import com.waydirect.utils.FormatSizes;
+import com.waydirect.util.FormatSizes;
 
 import org.json.JSONArray;
 import org.json.JSONException;

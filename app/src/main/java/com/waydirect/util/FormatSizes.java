@@ -1,4 +1,4 @@
-package com.waydirect.utils;
+package com.waydirect.util;
 
 /**
  * Shared human-readable size formatting — one place for all UI screens.
