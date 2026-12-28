@@ -667,36 +667,28 @@ public final class TransferLogic {
     // -------------------------------------------------------------------------
 
     public String themeLabel(Context context) {
-        return "Theme: " + ThemePrefs.currentLabel(context);
+        return AppearanceOptions.themeLabel(context);
     }
 
     public String themeButtonText(Context context) {
-        return "Cycle theme (" + ThemePrefs.currentLabel(context) + ")";
+        return AppearanceOptions.themeButtonText(context);
     }
 
     public String cycleTheme(Context context) {
-        return ThemePrefs.cycle(context);
+        return AppearanceOptions.cycleTheme(context);
     }
 
     public String blurLabel(Context context) {
-        if (!GlassBlur.isSupported()) {
-            return "Glass blur: N/A (API < 31)";
-        }
-        boolean enabled = ThemePrefs.isBlurEnabled(context);
-        return enabled ? "Glass blur: On" : "Glass blur: Off";
+        return AppearanceOptions.blurLabel(context);
     }
 
     public String blurButtonText() {
-        return GlassBlur.isSupported() ? "Toggle glass blur" : "Blur unavailable";
+        return AppearanceOptions.blurButtonText();
     }
 
     /** Toggle blur and return the toast message; returns null if unsupported. */
     public String toggleBlur(Context context) {
-        if (!GlassBlur.isSupported()) {
-            return null;
-        }
-        boolean enabled = ThemePrefs.toggleBlur(context);
-        return enabled ? "Glass blur on" : "Glass blur off";
+        return AppearanceOptions.toggleBlur(context);
     }
 
     private static void postToMain(Runnable action) {

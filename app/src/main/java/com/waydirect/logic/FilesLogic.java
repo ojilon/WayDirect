@@ -272,11 +272,11 @@ public final class FilesLogic {
     }
 
     public String themeLabel(Context context) {
-        return "Theme: " + ThemePrefs.currentLabel(context);
+        return AppearanceOptions.themeLabel(context);
     }
 
     public String cycleTheme(Context context) {
-        return ThemePrefs.cycle(context);
+        return AppearanceOptions.cycleTheme(context);
     }
 
     private static void postToMain(Runnable action) {
