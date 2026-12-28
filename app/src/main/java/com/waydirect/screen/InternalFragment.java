@@ -13,49 +13,48 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import com.waydirect.bridge.NativeEngine;
 import com.waydirect.bridge.PathRegistry;
 import com.waydirect.databinding.FragmentInternalBinding;
-import com.waydirect.util.FormatSizes;
+import com.waydirect.logic.InternalLogic;
 
-import java.io.File;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
 
 /**
  * Read-only browser for the private app home (index, cache, logs, manifest).
  *
- * <h3>Java ↔ XML</h3>
- * {@code fragment_internal.xml} → {@link FragmentInternalBinding}.
- * Rows: {@link FileAdapter} + {@code item_file.xml}.
- *
- * <h3>Data route</h3>
- * Listing uses plain {@link File#listFiles()} under {@link PathRegistry#root} —
- * no native list action. Opening a file goes to {@link DocumentActivity}.
- *
- * <p>{@link FileItem} uses public fields ({@code item.path}), not getters.
+ * <p>Android glue only: lifecycle, ViewBinding and adapter wiring.
+ * Browsing rules live in {@link InternalLogic}.
  */
 public class InternalFragment extends Fragment {
 
     private FragmentInternalBinding binding;
     private FileAdapter adapter;
-    private File root;
-    private File current;
+    private InternalLogic logic;
 
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         binding = FragmentInternalBinding.inflate(inflater, container, false);
-        root = new File(PathRegistry.root(requireContext()));
-        current = root;
 
         adapter = new FileAdapter();
         binding.fileList.setLayoutManager(new LinearLayoutManager(requireContext()));
         binding.fileList.setAdapter(adapter);
+
+        logic = new InternalLogic(PathRegistry.root(requireContext()));
+        wireClicks();
+        render(logic.onScreenShown());
+
+        NativeEngine.initAppPathsAsync(requireContext(), result -> {
+            if (binding == null || getContext() == null) return;
+            render(logic.onRootResolved(PathRegistry.root(requireContext())));
+        });
+        return binding.getRoot();
+    }
+
+    private void wireClicks() {
         adapter.setOnItemClickListener(new FileAdapter.OnItemClickListener() {
             @Override
             public void onItemClick(FileItem item) {
-                File f = new File(item.path);
-                if (f.isDirectory()) {
-                    current = f;
-                    loadDirectory();
+                if (logic.userTappedEntry(item.path)) {
+                    render(logic.currentState());
                 } else {
                     DocumentActivity.open(requireContext(), item.path);
                 }
@@ -67,54 +66,34 @@ public class InternalFragment extends Fragment {
             }
         });
 
-        binding.btnUp.setOnClickListener(v -> {
-            File parent = current.getParentFile();
-            if (parent != null && isUnderRoot(parent)) {
-                current = parent;
-                loadDirectory();
-            }
-        });
-
-        NativeEngine.initAppPathsAsync(requireContext(), result -> {
-            if (binding == null || getContext() == null) return;
-            root = new File(PathRegistry.root(requireContext()));
-            if (!isUnderRoot(current)) current = root;
-            loadDirectory();
-        });
-        return binding.getRoot();
+        binding.btnUp.setOnClickListener(v -> render(logic.userTappedUp()));
     }
 
-    private boolean isUnderRoot(File f) {
-        try {
-            String r = root.getCanonicalPath();
-            String c = f.getCanonicalPath();
-            return c.equals(r) || c.startsWith(r + File.separator);
-        } catch (Exception e) {
-            return false;
-        }
-    }
-
-    private void loadDirectory() {
+    private void render(InternalLogic.DirectoryState state) {
         if (binding == null) return;
-        binding.currentPath.setText(current.getAbsolutePath());
-        binding.btnUp.setEnabled(!current.equals(root));
 
-        List<FileItem> rows = new ArrayList<>();
-        File[] children = current.listFiles();
-        if (children != null) {
-            Arrays.sort(children, (a, b) -> {
-                if (a.isDirectory() != b.isDirectory()) return a.isDirectory() ? -1 : 1;
-                return a.getName().compareToIgnoreCase(b.getName());
-            });
-            for (File c : children) {
-                boolean dir = c.isDirectory();
-                rows.add(new FileItem(c.getName(), c.getAbsolutePath(),
-                        dir ? "Folder" : FormatSizes.of(c.length()), dir, dir ? 0 : c.length()));
-            }
-        }
+        binding.currentPath.setText(state.path);
+        binding.btnUp.setEnabled(state.canGoUp);
+
+        List<FileItem> rows = toRows(state.entries);
         adapter.submitList(rows);
-        binding.emptyState.setVisibility(rows.isEmpty() ? View.VISIBLE : View.GONE);
-        binding.fileList.setVisibility(rows.isEmpty() ? View.GONE : View.VISIBLE);
+
+        boolean empty = rows.isEmpty();
+        binding.emptyState.setVisibility(empty ? View.VISIBLE : View.GONE);
+        binding.fileList.setVisibility(empty ? View.GONE : View.VISIBLE);
+    }
+
+    private List<FileItem> toRows(List<InternalLogic.Entry> entries) {
+        List<FileItem> rows = new ArrayList<>();
+        for (InternalLogic.Entry entry : entries) {
+            rows.add(new FileItem(
+                    entry.name,
+                    entry.path,
+                    entry.details,
+                    entry.directory,
+                    entry.sizeBytes));
+        }
+        return rows;
     }
 
     @Override
