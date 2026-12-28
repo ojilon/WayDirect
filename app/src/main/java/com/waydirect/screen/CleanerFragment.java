@@ -1,7 +1,7 @@
 // CleanerFragment.java — home of the file-cleaner utilities.
 // Today it hosts the duplicates scan directly; per TRANSFER_CLEANER_PLAN.md
 // it grows a card grid + sideways utility tabs (duplicates first).
-package com.waydirect.ui;
+package com.waydirect.screen;
 
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -28,6 +28,10 @@ import com.waydirect.bridge.PathCache;
 import com.waydirect.bridge.PathRegistry;
 import com.waydirect.databinding.FragmentCleanerBinding;
 import com.waydirect.storage.FileMutator;
+import com.waydirect.ui.CleanerCardAdapter;
+import com.waydirect.ui.FileAdapter;
+import com.waydirect.ui.FileItem;
+import com.waydirect.ui.FileOpenHelper;
 import com.waydirect.utils.FormatSizes;
 
 import org.json.JSONArray;

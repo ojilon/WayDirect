@@ -1,4 +1,4 @@
-package com.waydirect.ui;
+package com.waydirect.screen;
 
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -13,6 +13,9 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import com.waydirect.bridge.NativeEngine;
 import com.waydirect.bridge.PathRegistry;
 import com.waydirect.databinding.FragmentInternalBinding;
+import com.waydirect.ui.DocumentActivity;
+import com.waydirect.ui.FileAdapter;
+import com.waydirect.ui.FileItem;
 import com.waydirect.utils.FormatSizes;
 
 import java.io.File;

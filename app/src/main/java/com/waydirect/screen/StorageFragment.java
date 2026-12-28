@@ -1,4 +1,4 @@
-package com.waydirect.ui;
+package com.waydirect.screen;
 
 import android.os.Bundle;
 import android.view.LayoutInflater;
