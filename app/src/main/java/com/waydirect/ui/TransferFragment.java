@@ -18,10 +18,10 @@ import com.waydirect.bridge.NativeEngine;
 import com.waydirect.bridge.PathCache;
 import com.waydirect.bridge.PathRegistry;
 import com.waydirect.bridge.RouteLogger;
-import com.waydirect.core.Config;
-import com.waydirect.core.GlassBlur;
-import com.waydirect.core.ThemePrefs;
-import com.waydirect.core.UiChrome;
+import com.waydirect.logic.Config;
+import com.waydirect.logic.GlassBlur;
+import com.waydirect.logic.ThemePrefs;
+import com.waydirect.logic.UiChrome;
 
 //fragment_transfer.xml becomes FragmentTransferBinding
 import com.waydirect.databinding.FragmentTransferBinding;

@@ -25,7 +25,7 @@ import com.waydirect.bridge.NativeEngine;
 import com.waydirect.bridge.RouteLogger;
 import com.waydirect.bridge.PathCache;
 import com.waydirect.bridge.PathRegistry;
-import com.waydirect.core.ThemePrefs;
+import com.waydirect.logic.ThemePrefs;
 import com.waydirect.databinding.FragmentFilesBinding;
 import com.waydirect.storage.FileMutator;
 import com.waydirect.utils.FormatSizes;

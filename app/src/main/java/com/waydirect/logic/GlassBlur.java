@@ -1,4 +1,4 @@
-package com.waydirect.core;
+package com.waydirect.logic;
 
 import android.graphics.RenderEffect;
 import android.graphics.Shader;

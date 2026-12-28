@@ -18,9 +18,9 @@ import androidx.core.view.GravityCompat;
 
 
 import com.waydirect.R;
-import com.waydirect.core.GlassBlur;
-import com.waydirect.core.ThemePrefs;
-import com.waydirect.core.UiChrome;
+import com.waydirect.logic.GlassBlur;
+import com.waydirect.logic.ThemePrefs;
+import com.waydirect.logic.UiChrome;
 import com.waydirect.bridge.NativeCache;
 import com.waydirect.bridge.NativeEngine;
 import com.waydirect.bridge.RouteLogger;

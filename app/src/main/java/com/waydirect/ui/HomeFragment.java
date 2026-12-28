@@ -17,10 +17,10 @@ import com.waydirect.bridge.NativeCache;   // fallback path for day JSON
 import com.waydirect.bridge.NativeEngine;  // buildIndexAsync + groupIndexByDayAsync
 import com.waydirect.bridge.PathCache;     // envelope path + readFile
 import com.waydirect.bridge.RouteLogger;   // logs/home/YYYY-MM-DD.log
-import com.waydirect.core.GlassBlur;
-import com.waydirect.core.MainActivity;    // navigateTo bottom-nav destinations
-import com.waydirect.core.ThemePrefs;
-import com.waydirect.core.UiChrome;
+import com.waydirect.logic.GlassBlur;
+import com.waydirect.android.MainActivity;    // navigateTo bottom-nav destinations
+import com.waydirect.logic.ThemePrefs;
+import com.waydirect.logic.UiChrome;
 import com.waydirect.databinding.FragmentHomeBinding; // generated from fragment_home.xml
 import com.waydirect.transfer.RecentTransfersStore;
 

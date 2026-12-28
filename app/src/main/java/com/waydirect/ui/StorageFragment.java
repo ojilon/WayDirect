@@ -13,9 +13,9 @@ import androidx.fragment.app.Fragment;
 import com.waydirect.bridge.RouteLogger;
 import com.waydirect.bridge.Stats;           // requestSnapshot → native / cache
 import com.waydirect.bridge.StatsSnapshot;   // parse JSON into typed fields
-import com.waydirect.core.GlassBlur;
-import com.waydirect.core.ThemePrefs;
-import com.waydirect.core.UiChrome;
+import com.waydirect.logic.GlassBlur;
+import com.waydirect.logic.ThemePrefs;
+import com.waydirect.logic.UiChrome;
 import com.waydirect.databinding.FragmentStorageBinding; // fragment_storage.xml
 import com.waydirect.utils.FormatSizes;
 

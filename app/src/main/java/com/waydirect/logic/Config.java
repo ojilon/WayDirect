@@ -1,5 +1,5 @@
-// File path: com/example/WayDirect/core/Config.java
-package com.waydirect.core;
+// File path: com/example/WayDirect/logic/Config.java
+package com.waydirect.logic;
 
 /**
  * App-wide global settings. Keep it centralized here so 
