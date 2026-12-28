@@ -8,27 +8,24 @@ import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 
-import com.waydirect.databinding.ActivityDocumentBinding;
 import com.waydirect.bridge.NativeEngine;
-
-import org.json.JSONArray;
-import org.json.JSONException;
-import org.json.JSONObject;
+import com.waydirect.databinding.ActivityDocumentBinding;
+import com.waydirect.logic.PreviewLogic;
 
 /**
  * Full-window document viewer (read-only).
  *
- * How to launch from FilesFragment (or anywhere):
+ * <p>How to launch from FilesFragment (or anywhere):
+ * <pre>DocumentActivity.open(context, fullFilePath);</pre>
  *
- *   DocumentActivity.open(context, fullFilePath);
- *
- * Text-like files are rendered through the C++ WayDirect_preview module
- * (capped, binary refused). Rich rendering via third_party engines
- * remains a later step; Java only displays what native returns.
+ * <p>Text-like files are read through the native preview action (capped,
+ * binary refused). {@link PreviewLogic} formats the reply; this screen only
+ * displays it. Rich rendering via third_party engines remains a later step.
  */
 public class DocumentActivity extends AppCompatActivity {
 
     public static final String EXTRA_FILE_PATH = "file_path";
+    private static final int MAX_PREVIEW_BYTES = 64 * 1024;
 
     private ActivityDocumentBinding binding;
     private String filePath;
@@ -62,14 +59,7 @@ public class DocumentActivity extends AppCompatActivity {
     private void setupToolbar() {
         binding.toolbar.setNavigationOnClickListener(v -> finish());
         binding.btnClose.setOnClickListener(v -> finish());
-
-        // Show only the file name in the toolbar
-        String name = filePath;
-        int slash = filePath.lastIndexOf('/');
-        if (slash >= 0 && slash < filePath.length() - 1) {
-            name = filePath.substring(slash + 1);
-        }
-        binding.toolbar.setTitle(name);
+        binding.toolbar.setTitle(PreviewLogic.fileName(filePath));
     }
 
     private void showFileInfo() {
@@ -79,35 +69,11 @@ public class DocumentActivity extends AppCompatActivity {
     /** Read-only preview through WayDirect_preview (action 19). No writes, ever. */
     private void loadPreview() {
         binding.placeholder.setMovementMethod(new ScrollingMovementMethod());
-        binding.placeholder.setText("Readingâ€¦");
-        NativeEngine.readTextFileAsync(filePath, 64 * 1024, rawJson -> {
+        binding.placeholder.setText("Reading…");
+        NativeEngine.readTextFileAsync(filePath, MAX_PREVIEW_BYTES, rawJson -> {
             if (isFinishing() || binding == null) return;
-            try {
-                JSONObject data = new JSONObject(rawJson);
-                if (data.has("error")) {
-                    binding.placeholder.setText("Cannot preview: " + data.optString("error"));
-                    return;
-                }
-                if (data.optBoolean("binary", false)) {
-                    binding.placeholder.setText(
-                            "Binary file â€” content withheld.\n\nSize: " + data.optLong("size", 0) + " bytes");
-                    return;
-                }
-                JSONArray lines = data.optJSONArray("lines");
-                StringBuilder sb = new StringBuilder();
-                if (lines != null) {
-                    for (int i = 0; i < lines.length(); i++) {
-                        if (i > 0) sb.append('\n');
-                        sb.append(lines.optString(i));
-                    }
-                }
-                if (data.optBoolean("truncated", false)) {
-                    sb.append("\n\nâ€¦ truncated after ").append(data.optLong("size", 0)).append(" bytes");
-                }
-                binding.placeholder.setText(sb.length() == 0 ? "(empty file)" : sb.toString());
-            } catch (JSONException e) {
-                binding.placeholder.setText("Cannot preview this file.");
-            }
+            PreviewLogic.Preview preview = PreviewLogic.parse(rawJson, filePath);
+            binding.placeholder.setText(preview.text);
         });
     }
 
@@ -117,4 +83,3 @@ public class DocumentActivity extends AppCompatActivity {
         binding = null;
     }
 }
-
