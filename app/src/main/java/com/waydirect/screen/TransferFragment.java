@@ -15,13 +15,12 @@ import androidx.core.view.GravityCompat;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
-import com.waydirect.R;
 import com.waydirect.databinding.FragmentTransferBinding;
+import com.waydirect.logic.AppearanceUi;
 import com.waydirect.logic.GlassBlur;
 import com.waydirect.logic.TransferLogic;
 import com.waydirect.logic.UiChrome;
 
-import java.io.File;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -30,8 +29,7 @@ import java.util.List;
  * recent history, and in-session queue.
  *
  * <p>Android glue only: lifecycle, ViewBinding, adapters, dialogs and drawer UI.
- * Network orchestration, search, queue persistence and transfer state live in
- * {@link TransferLogic}.
+ * Every flow and status decision lives in {@link TransferLogic}.
  */
 public class TransferFragment extends Fragment {
 
@@ -117,8 +115,8 @@ public class TransferFragment extends Fragment {
             }
 
             @Override
-            public void onRecentRows(List<FileItem> rows) {
-                renderRecentRows(rows);
+            public void onRecentRows(TransferLogic.RecentState state) {
+                renderRecentRows(state);
             }
 
             @Override
@@ -143,17 +141,16 @@ public class TransferFragment extends Fragment {
 
             @Override
             public void onToast(String message) {
-                if (getContext() == null) return;
-                Toast.makeText(getContext(), message, Toast.LENGTH_SHORT).show();
+                toast(message);
             }
 
             @Override
-            public void onUploadMatches(List<String> matches) {
+            public void onUploadMatches(TransferLogic.UploadMatchPrompt prompt) {
                 if (binding == null) return;
-                if (matches.size() == 1) {
-                    confirmSingleUpload(matches.get(0));
+                if (prompt.singlePath != null) {
+                    confirmSingleUpload(prompt);
                 } else {
-                    showMatchPicker(matches);
+                    showMatchPicker(prompt);
                 }
             }
         };
@@ -165,42 +162,29 @@ public class TransferFragment extends Fragment {
 
     private void setupUI() {
         binding.connectionDetails.setText(logic.targetLabel());
-        binding.connectionStatus.setText("Not tested");
+        binding.connectionStatus.setText(logic.initialConnectionStatus());
         updateSessionStats();
         updateSavePathLabel();
-        updateThemeLabel();
+        applyAppearance(logic.initialAppearance(requireContext()));
 
         binding.btnTestConnection.setOnClickListener(v -> logic.testConnection(requireContext(), logicListener));
         binding.btnStartListener.setOnClickListener(v -> logic.startListener(requireContext(), logicListener));
-        binding.btnDownload.setOnClickListener(v -> runDownload());
-        binding.btnUpload.setOnClickListener(v -> runUploadSearch());
+        binding.btnDownload.setOnClickListener(v -> logic.download(
+                requireContext(), textOf(binding.transferFilename), logicListener));
+        binding.btnUpload.setOnClickListener(v -> logic.uploadSearch(
+                requireContext(), textOf(binding.transferFilename), logicListener));
 
         binding.btnOpenTransferDrawer.setOnClickListener(v ->
                 binding.transferDrawerLayout.openDrawer(GravityCompat.END));
 
         binding.btnChangeSave.setOnClickListener(v -> showBrowseTab());
         binding.btnRefreshIndexer.setOnClickListener(v -> logic.refreshIndexer(requireContext(), logicListener));
-        binding.btnTheme.setOnClickListener(v -> {
-            String label = logic.cycleTheme(requireContext());
-            updateThemeLabel();
-            if (getActivity() != null) UiChrome.apply(getActivity());
-            Toast.makeText(getContext(), "Theme: " + label, Toast.LENGTH_SHORT).show();
-        });
-        binding.btnBlur.setOnClickListener(v -> {
-            String message = logic.toggleBlur(requireContext());
-            if (message == null) {
-                Toast.makeText(getContext(), "Blur needs Android 12+", Toast.LENGTH_SHORT).show();
-                return;
-            }
-            GlassBlur.applyFromPrefs(binding.transferSidebarRoot, requireContext());
-            updateThemeLabel();
-            Toast.makeText(getContext(), message, Toast.LENGTH_SHORT).show();
-        });
+        binding.btnTheme.setOnClickListener(v -> applyAppearance(logic.cycleTheme(requireContext())));
+        binding.btnBlur.setOnClickListener(v -> applyAppearance(logic.toggleBlur(requireContext())));
         binding.btnBackToTransfer.setOnClickListener(v -> showTransferTab());
         binding.btnUseThisFolder.setOnClickListener(v -> {
-            logic.useBrowseFolder();
+            toast(logic.useBrowseFolder());
             updateSavePathLabel();
-            Toast.makeText(getContext(), "Save folder set", Toast.LENGTH_SHORT).show();
             showTransferTab();
             binding.transferDrawerLayout.closeDrawer(GravityCompat.END);
         });
@@ -210,35 +194,24 @@ public class TransferFragment extends Fragment {
         setupRecentList();
         setupSessionList();
         setupTabs();
-
-        GlassBlur.applyFromPrefs(binding.transferSidebarRoot, requireContext());
-        binding.transferTabs.check(R.id.tab_transfer);
+        binding.transferTabs.check(logic.initialTabId());
     }
 
     private void setupTabs() {
         binding.transferTabs.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
-            if (!isChecked) return;
-            if (checkedId == R.id.tab_guide) {
-                binding.transferViewFlipper.setDisplayedChild(0);
-            } else if (checkedId == R.id.tab_transfer) {
-                binding.transferViewFlipper.setDisplayedChild(1);
-            } else if (checkedId == R.id.tab_search) {
-                binding.transferViewFlipper.setDisplayedChild(2);
-            } else if (checkedId == R.id.tab_browse) {
-                binding.transferViewFlipper.setDisplayedChild(3);
-            } else if (checkedId == R.id.tab_network) {
-                binding.transferViewFlipper.setDisplayedChild(4);
+            if (isChecked) {
+                binding.transferViewFlipper.setDisplayedChild(logic.flipperChildForTab(checkedId));
             }
         });
     }
 
     private void showTransferTab() {
-        binding.transferTabs.check(R.id.tab_transfer);
+        binding.transferTabs.check(logic.transferTabId());
     }
 
     private void showBrowseTab() {
-        binding.transferTabs.check(R.id.tab_browse);
-        loadBrowseDirectory(logic.browsePath());
+        binding.transferTabs.check(logic.browseTabId());
+        logic.loadBrowseDirectory(logic.browsePath(), logicListener);
         if (!binding.transferDrawerLayout.isDrawerOpen(GravityCompat.END)) {
             binding.transferDrawerLayout.openDrawer(GravityCompat.END);
         }
@@ -255,7 +228,7 @@ public class TransferFragment extends Fragment {
         sessionAdapter.setOnItemClickListener(new FileAdapter.OnItemClickListener() {
             @Override
             public void onItemClick(FileItem item) {
-                Toast.makeText(getContext(), item.details, Toast.LENGTH_SHORT).show();
+                toast(item.details);
             }
 
             @Override
@@ -296,18 +269,18 @@ public class TransferFragment extends Fragment {
         logic.refreshRecent(requireContext(), logicListener);
     }
 
-    private void renderRecentRows(List<FileItem> rows) {
+    private void renderRecentRows(TransferLogic.RecentState state) {
         if (binding == null) return;
-        if (rows.isEmpty()) {
+        if (state.rows.isEmpty()) {
             binding.recentTransfersEmpty.setVisibility(View.VISIBLE);
-            binding.recentTransfersEmpty.setText("No transfers yet");
+            binding.recentTransfersEmpty.setText(state.emptyText);
             binding.recentTransfersList.setVisibility(View.GONE);
             recentAdapter.submitList(null);
             return;
         }
         binding.recentTransfersEmpty.setVisibility(View.GONE);
         binding.recentTransfersList.setVisibility(View.VISIBLE);
-        recentAdapter.submitList(new ArrayList<>(rows));
+        recentAdapter.submitList(new ArrayList<>(state.rows));
     }
 
     // -------------------------------------------------------------------------
@@ -322,17 +295,19 @@ public class TransferFragment extends Fragment {
         browseAdapter.setOnItemClickListener(new FileAdapter.OnItemClickListener() {
             @Override
             public void onItemClick(FileItem item) {
-                if (item.directory) {
-                    loadBrowseDirectory(item.path);
+                TransferLogic.BrowseAction action = logic.onBrowseRowClick(item);
+                if (action.path != null) {
+                    logic.loadBrowseDirectory(action.path, logicListener);
                 }
             }
 
             @Override
             public void onItemLongClick(FileItem item) {
-                if (item.directory) {
-                    logic.setSavePath(item.path);
+                TransferLogic.BrowseAction action = logic.onBrowseRowLongClick(item);
+                if (action.path != null) {
+                    logic.setSavePath(action.path);
                     updateSavePathLabel();
-                    Toast.makeText(getContext(), "Save folder: " + item.name, Toast.LENGTH_SHORT).show();
+                    toast(action.message);
                 }
             }
         });
@@ -349,10 +324,6 @@ public class TransferFragment extends Fragment {
                         logic.setBrowseFilter(s != null ? s.toString() : "")));
             }
         });
-    }
-
-    private void loadBrowseDirectory(String path) {
-        logic.loadBrowseDirectory(path, logicListener);
     }
 
     private void updateSavePathLabel() {
@@ -373,8 +344,9 @@ public class TransferFragment extends Fragment {
         searchAdapter.setOnItemClickListener(new FileAdapter.OnItemClickListener() {
             @Override
             public void onItemClick(FileItem item) {
-                if (item.directory) {
-                    logic.enterSearchFolder(item.path, logicListener);
+                String folderPath = logic.folderPathForSearchRow(item);
+                if (folderPath != null) {
+                    logic.enterSearchFolder(folderPath, logicListener);
                 }
             }
 
@@ -385,12 +357,13 @@ public class TransferFragment extends Fragment {
         });
         searchAdapter.setOnSelectionChangedListener(count -> updateSearchSendButton());
 
-        binding.btnRunSearch.setOnClickListener(v -> runSearchTab());
+        binding.btnRunSearch.setOnClickListener(v ->
+                logic.searchTab(requireContext(), textOf(binding.searchInput), logicListener));
         binding.btnSearchUp.setOnClickListener(v -> logic.searchUp(logicListener));
         binding.btnSearchSelect.setOnClickListener(v -> {
             boolean next = !searchAdapter.isSelectionMode();
             searchAdapter.setSelectionMode(next);
-            binding.btnSearchSelect.setText(next ? "Cancel" : "Select");
+            binding.btnSearchSelect.setText(logic.selectionButtonText(next));
             updateSearchSendButton();
         });
         binding.btnSearchSend.setOnClickListener(v -> uploadSearchSelected());
@@ -399,93 +372,60 @@ public class TransferFragment extends Fragment {
 
     private void updateSearchSendButton() {
         if (binding == null) return;
-        int n = searchAdapter.getSelectedPaths().size();
-        binding.btnSearchSend.setEnabled(n > 0);
-        binding.btnSearchSend.setText(n > 0 ? "Send (" + n + ")" : "Send");
-    }
-
-    private void runSearchTab() {
-        String query = binding.searchInput.getText() != null
-                ? binding.searchInput.getText().toString() : "";
-        logic.searchTab(requireContext(), query, logicListener);
+        int count = searchAdapter.getSelectedPaths().size();
+        binding.btnSearchSend.setEnabled(logic.canSendSelection(count));
+        binding.btnSearchSend.setText(logic.sendButtonText(count));
     }
 
     private void uploadSearchSelected() {
-        List<String> selected = searchAdapter.getSelectedPaths();
-        List<String> files = logic.filesToUpload(selected);
-        if (files.isEmpty()) {
-            Toast.makeText(getContext(), "Tick files to send first", Toast.LENGTH_SHORT).show();
+        if (!logic.uploadSelected(requireContext(), searchAdapter.getSelectedPaths(), logicListener)) {
             return;
         }
         searchAdapter.setSelectionMode(false);
-        binding.btnSearchSelect.setText("Select");
+        binding.btnSearchSelect.setText(logic.selectionButtonText(false));
         updateSearchSendButton();
-        logic.uploadPaths(requireContext(), files, logicListener);
     }
 
     // -------------------------------------------------------------------------
-    // Connection / network / transfer actions
+    // Upload match dialogs
     // -------------------------------------------------------------------------
 
-    private void runDownload() {
-        String name = binding.transferFilename.getText() != null
-                ? binding.transferFilename.getText().toString() : "";
-        logic.download(requireContext(), name, logicListener);
-    }
-
-    private void runUploadSearch() {
-        String name = binding.transferFilename.getText() != null
-                ? binding.transferFilename.getText().toString() : "";
-        logic.uploadSearch(requireContext(), name, logicListener);
-    }
-
-    private void confirmSingleUpload(String absolutePath) {
-        File file = new File(absolutePath);
+    private void confirmSingleUpload(TransferLogic.UploadMatchPrompt prompt) {
         new AlertDialog.Builder(requireContext())
-                .setTitle("Upload this file?")
-                .setMessage(file.getName() + "\n\n" + absolutePath)
+                .setTitle(prompt.singleTitle)
+                .setMessage(prompt.singleMessage)
                 .setPositiveButton("Confirm upload",
-                        (d, w) -> logic.uploadFile(requireContext(), absolutePath, logicListener, null))
+                        (d, w) -> logic.uploadFile(requireContext(), prompt.singlePath, logicListener, null))
                 .setNegativeButton("Cancel", null)
                 .show();
     }
 
-    private void showMatchPicker(List<String> matches) {
-        String[] labels = new String[matches.size()];
-        for (int i = 0; i < matches.size(); i++) {
-            File file = new File(matches.get(i));
-            labels[i] = file.getName() + "  ·  " + file.getParent();
-        }
-
+    private void showMatchPicker(TransferLogic.UploadMatchPrompt prompt) {
         ArrayAdapter<String> adapter = new ArrayAdapter<>(
-                requireContext(),
-                android.R.layout.simple_list_item_1,
-                labels
-        );
+                requireContext(), android.R.layout.simple_list_item_1, prompt.labels);
 
         new AlertDialog.Builder(requireContext())
-                .setTitle("Choose file to upload (" + matches.size() + ")")
+                .setTitle(prompt.pickerTitle)
                 .setAdapter(adapter, (dialog, which) ->
-                        logic.uploadFile(requireContext(), matches.get(which), logicListener, null))
+                        logic.uploadFile(requireContext(), prompt.paths.get(which), logicListener, null))
                 .setNegativeButton("Cancel", null)
                 .show();
     }
 
     // -------------------------------------------------------------------------
-    // Theme / chrome
+    // Appearance and small helpers
     // -------------------------------------------------------------------------
 
-    private void updateThemeLabel() {
+    private void applyAppearance(AppearanceUi.State state) {
         if (binding == null) return;
-        binding.themeLabel.setText(logic.themeLabel(requireContext()));
-        binding.btnTheme.setText(logic.themeButtonText(requireContext()));
-        binding.blurLabel.setText(logic.blurLabel(requireContext()));
-        binding.btnBlur.setText(logic.blurButtonText());
+        binding.themeLabel.setText(state.themeLabel);
+        binding.btnTheme.setText(state.themeButtonText);
+        binding.blurLabel.setText(state.blurLabel);
+        binding.btnBlur.setText(state.blurButtonText);
+        if (state.themeChanged && getActivity() != null) UiChrome.apply(getActivity());
+        if (state.blurApplied) GlassBlur.applyFromPrefs(binding.transferSidebarRoot, requireContext());
+        toast(state.toastMessage);
     }
-
-    // -------------------------------------------------------------------------
-    // Small helpers
-    // -------------------------------------------------------------------------
 
     private void setTransferButtonsEnabled(boolean enabled) {
         if (binding == null) return;
@@ -501,5 +441,14 @@ public class TransferFragment extends Fragment {
     private void appendLog(String line) {
         if (binding == null) return;
         binding.transferLog.setText(binding.transferLog.getText() + line + "\n");
+    }
+
+    private static String textOf(android.widget.TextView view) {
+        return view.getText() != null ? view.getText().toString() : "";
+    }
+
+    private void toast(String message) {
+        if (message == null || getContext() == null) return;
+        Toast.makeText(getContext(), message, Toast.LENGTH_SHORT).show();
     }
 }

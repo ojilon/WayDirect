@@ -4,6 +4,7 @@ import android.content.Context;
 import android.os.Handler;
 import android.os.Looper;
 
+import com.waydirect.R;
 import com.waydirect.bridge.NativeEngine;
 import com.waydirect.bridge.PathCache;
 import com.waydirect.bridge.PathRegistry;
@@ -46,12 +47,12 @@ public final class TransferLogic {
         void onSessionRows(List<FileItem> rows);
         void onQueueActive(boolean active);
         void onQueueStatus(String text);
-        void onRecentRows(List<FileItem> rows);
+        void onRecentRows(RecentState state);
         void onBrowseRows(String path, List<FileItem> rows);
         void onSearchHint(String hint);
         void onSearchRows(List<FileItem> rows, String hint);
         void onToast(String message);
-        void onUploadMatches(List<String> matches);
+        void onUploadMatches(UploadMatchPrompt prompt);
     }
 
     public interface UploadDone {
@@ -79,6 +80,31 @@ public final class TransferLogic {
 
     public String targetLabel() {
         return "Target: " + Config.HOST + ":" + Config.PORT;
+    }
+
+    public String initialConnectionStatus() {
+        return "Not tested";
+    }
+
+    public int initialTabId() {
+        return R.id.tab_transfer;
+    }
+
+    public int transferTabId() {
+        return R.id.tab_transfer;
+    }
+
+    public int browseTabId() {
+        return R.id.tab_browse;
+    }
+
+    public int flipperChildForTab(int tabId) {
+        if (tabId == R.id.tab_guide) return 0;
+        if (tabId == R.id.tab_transfer) return 1;
+        if (tabId == R.id.tab_search) return 2;
+        if (tabId == R.id.tab_browse) return 3;
+        if (tabId == R.id.tab_network) return 4;
+        return 0;
     }
 
     public String savePath() {
@@ -112,7 +138,7 @@ public final class TransferLogic {
     }
 
     public void refreshRecent(Context context, Listener listener) {
-        listener.onRecentRows(recentRows(context));
+        listener.onRecentRows(new RecentState(recentRows(context), "No transfers yet"));
     }
 
     public List<FileItem> recentRows(Context context) {
@@ -192,12 +218,26 @@ public final class TransferLogic {
         }
     }
 
+    /** Map a tap on a browse row to a folder to open, or null for a no-op. */
+    public BrowseAction onBrowseRowClick(FileItem item) {
+        return item.directory ? BrowseAction.browse(item.path) : BrowseAction.none();
+    }
+
+    /** Map a long press on a browse row to choosing its folder as the save path. */
+    public BrowseAction onBrowseRowLongClick(FileItem item) {
+        return item.directory
+                ? BrowseAction.selectFolder(item.path, "Save folder: " + item.name)
+                : BrowseAction.none();
+    }
+
     public void setSavePath(String path) {
         savePath = path;
     }
 
-    public void useBrowseFolder() {
+    /** Set the save folder to the browsed folder and return the toast message. */
+    public String useBrowseFolder() {
         savePath = browsePath;
+        return "Save folder set";
     }
 
     // -------------------------------------------------------------------------
@@ -287,6 +327,23 @@ public final class TransferLogic {
         return rows.isEmpty()
                 ? "No matches — try Refresh index"
                 : rows.size() + " result(s)";
+    }
+
+    /** Folder path when a search row should be browsed; null for plain files. */
+    public String folderPathForSearchRow(FileItem item) {
+        return item.directory ? item.path : null;
+    }
+
+    public String selectionButtonText(boolean selectionMode) {
+        return selectionMode ? "Cancel" : "Select";
+    }
+
+    public String sendButtonText(int selectedCount) {
+        return selectedCount > 0 ? "Send (" + selectedCount + ")" : "Send";
+    }
+
+    public boolean canSendSelection(int selectedCount) {
+        return selectedCount > 0;
     }
 
     /** Independent folder stack for the Search tab — results persist underneath. */
@@ -507,8 +564,27 @@ public final class TransferLogic {
                 listener.onToast("No matches — try Refresh index");
                 return;
             }
-            listener.onUploadMatches(matches);
+            listener.onUploadMatches(buildMatchPrompt(matches));
         });
+    }
+
+    private static UploadMatchPrompt buildMatchPrompt(List<String> matches) {
+        String[] labels = new String[matches.size()];
+        for (int i = 0; i < matches.size(); i++) {
+            File file = new File(matches.get(i));
+            labels[i] = file.getName() + "  ·  " + file.getParent();
+        }
+        String singlePath = matches.size() == 1 ? matches.get(0) : null;
+        String singleMessage = singlePath != null
+                ? new File(singlePath).getName() + "\n\n" + singlePath
+                : null;
+        return new UploadMatchPrompt(
+                singlePath,
+                "Upload this file?",
+                singleMessage,
+                "Choose file to upload (" + matches.size() + ")",
+                labels,
+                matches);
     }
 
     private static List<String> parseIndexMatches(String content) {
@@ -555,6 +631,17 @@ public final class TransferLogic {
                 out.add(child.getAbsolutePath());
             }
         }
+    }
+
+    /** Expand selected rows into files and start the queue; false when nothing was ticked. */
+    public boolean uploadSelected(Context context, List<String> selected, Listener listener) {
+        List<String> files = filesToUpload(selected);
+        if (files.isEmpty()) {
+            listener.onToast("Tick files to send first");
+            return false;
+        }
+        uploadPaths(context, files, listener);
+        return true;
     }
 
     public void uploadPaths(Context context, List<String> paths, Listener listener) {
@@ -663,35 +750,74 @@ public final class TransferLogic {
     }
 
     // -------------------------------------------------------------------------
-    // Theme labels
+    // Appearance sidebar
     // -------------------------------------------------------------------------
 
-    public String themeLabel(Context context) {
-        return AppearanceOptions.themeLabel(context);
+    public AppearanceUi.State initialAppearance(Context context) {
+        return AppearanceUi.initial(context);
     }
 
-    public String themeButtonText(Context context) {
-        return AppearanceOptions.themeButtonText(context);
+    public AppearanceUi.State cycleTheme(Context context) {
+        return AppearanceUi.cycleTheme(context);
     }
 
-    public String cycleTheme(Context context) {
-        return AppearanceOptions.cycleTheme(context);
-    }
-
-    public String blurLabel(Context context) {
-        return AppearanceOptions.blurLabel(context);
-    }
-
-    public String blurButtonText() {
-        return AppearanceOptions.blurButtonText();
-    }
-
-    /** Toggle blur and return the toast message; returns null if unsupported. */
-    public String toggleBlur(Context context) {
-        return AppearanceOptions.toggleBlur(context);
+    public AppearanceUi.State toggleBlur(Context context) {
+        return AppearanceUi.toggleBlur(context);
     }
 
     private static void postToMain(Runnable action) {
         new Handler(Looper.getMainLooper()).post(action);
+    }
+
+    public static final class RecentState {
+        public final List<FileItem> rows;
+        public final String emptyText;
+
+        RecentState(List<FileItem> rows, String emptyText) {
+            this.rows = rows;
+            this.emptyText = emptyText;
+        }
+    }
+
+    public static final class BrowseAction {
+        public final String path;
+        public final String message;
+
+        private BrowseAction(String path, String message) {
+            this.path = path;
+            this.message = message;
+        }
+
+        static BrowseAction none() {
+            return new BrowseAction(null, null);
+        }
+
+        static BrowseAction browse(String path) {
+            return new BrowseAction(path, null);
+        }
+
+        static BrowseAction selectFolder(String path, String message) {
+            return new BrowseAction(path, message);
+        }
+    }
+
+    public static final class UploadMatchPrompt {
+        /** Non-null when the search found exactly one file. */
+        public final String singlePath;
+        public final String singleTitle;
+        public final String singleMessage;
+        public final String pickerTitle;
+        public final String[] labels;
+        public final List<String> paths;
+
+        UploadMatchPrompt(String singlePath, String singleTitle, String singleMessage,
+                          String pickerTitle, String[] labels, List<String> paths) {
+            this.singlePath = singlePath;
+            this.singleTitle = singleTitle;
+            this.singleMessage = singleMessage;
+            this.pickerTitle = pickerTitle;
+            this.labels = labels;
+            this.paths = paths;
+        }
     }
 }
