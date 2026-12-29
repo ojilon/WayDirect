@@ -141,7 +141,7 @@ public final class TransferLogic {
         listener.onRecentRows(new RecentState(recentRows(context), "No transfers yet"));
     }
 
-    public List<FileItem> recentRows(Context context) {
+    private List<FileItem> recentRows(Context context) {
         List<RecentTransfersStore.Entry> entries = RecentTransfersStore.load(context);
         List<FileItem> items = new ArrayList<>();
         for (RecentTransfersStore.Entry entry : entries) {
@@ -602,7 +602,7 @@ public final class TransferLogic {
         return matches;
     }
 
-    public List<String> filesToUpload(List<String> paths) {
+    private List<String> filesToUpload(List<String> paths) {
         List<String> files = new ArrayList<>();
         if (paths == null) return files;
         for (String path : paths) {
@@ -644,7 +644,7 @@ public final class TransferLogic {
         return true;
     }
 
-    public void uploadPaths(Context context, List<String> paths, Listener listener) {
+    private void uploadPaths(Context context, List<String> paths, Listener listener) {
         if (paths == null || paths.isEmpty()) return;
         if (!TransferQueue.save(context, paths)) {
             listener.onToast("Cannot save queue");

@@ -10,9 +10,8 @@ import androidx.annotation.NonNull;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
-import com.waydirect.bridge.NativeEngine;
-import com.waydirect.bridge.PathRegistry;
 import com.waydirect.databinding.FragmentInternalBinding;
+import com.waydirect.logic.AppPaths;
 import com.waydirect.logic.InternalLogic;
 
 import java.util.ArrayList;
@@ -38,13 +37,13 @@ public class InternalFragment extends Fragment {
         binding.fileList.setLayoutManager(new LinearLayoutManager(requireContext()));
         binding.fileList.setAdapter(adapter);
 
-        logic = new InternalLogic(PathRegistry.root(requireContext()));
+        logic = new InternalLogic(AppPaths.root(requireContext()));
         wireClicks();
         render(logic.onScreenShown());
 
-        NativeEngine.initAppPathsAsync(requireContext(), result -> {
+        AppPaths.initAsync(requireContext(), () -> {
             if (binding == null || getContext() == null) return;
-            render(logic.onRootResolved(PathRegistry.root(requireContext())));
+            render(logic.onRootResolved(AppPaths.root(requireContext())));
         });
         return binding.getRoot();
     }

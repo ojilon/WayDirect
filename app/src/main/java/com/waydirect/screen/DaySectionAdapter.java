@@ -75,7 +75,7 @@ public class DaySectionAdapter extends RecyclerView.Adapter<DaySectionAdapter.VH
 
     private void bindPreview(ImageView slot, DaySection.FileEntry f) {
         if ("image".equals(f.kind)) {
-            // small decode off the UI thread would be better later; OK for few thumbs
+            // TODO: candidate for native/ (thumbnail decode off the UI thread)
             try {
                 BitmapFactory.Options o = new BitmapFactory.Options();
                 o.inSampleSize = 8;
@@ -86,15 +86,8 @@ public class DaySectionAdapter extends RecyclerView.Adapter<DaySectionAdapter.VH
                 }
             } catch (Exception ignored) { }
         }
-        // non-image or failed decode â†’ generic icon
-        int icon = R.drawable.ic_file;
-        if ("video".equals(f.kind)) {
-            // use ic_file if you have no video icon yet
-            icon = R.drawable.ic_file;
-        } else if ("document".equals(f.kind)) {
-            icon = R.drawable.ic_file;
-        }
-        slot.setImageResource(icon);
+        // non-image or failed decode → generic icon
+        slot.setImageResource(R.drawable.ic_file);
         slot.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
     }
 

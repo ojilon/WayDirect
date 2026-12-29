@@ -40,7 +40,6 @@ public final class CleanerLogic {
     private static final long LARGE_MIN_BYTES = 10L * 1024 * 1024;
 
     private final List<List<DuplicateEntry>> groups = new ArrayList<>();
-    private final String keepRule = "newest";
     private int largeCount = 0;
     private boolean largeScanRunning = false;
 
@@ -104,7 +103,7 @@ public final class CleanerLogic {
             if (entries.size() < 2) continue;
 
             groups.add(entries);
-            int keeper = pickKeeper(entries, keepRule);
+            int keeper = suggestKeeper(entries);
             for (int i = 0; i < entries.size(); i++) {
                 DuplicateEntry entry = entries.get(i);
                 String mark = (i == keeper)
@@ -370,21 +369,12 @@ public final class CleanerLogic {
         }
     }
 
-    /** Keeper suggestion only — user still confirms. shortest = shortest full path. */
-    private static int pickKeeper(List<DuplicateEntry> entries, String rule) {
-        if (entries.isEmpty()) return 0;
+    /** Suggest the newest copy as keeper; the user still confirms. */
+    private static int suggestKeeper(List<DuplicateEntry> entries) {
         int best = 0;
         for (int i = 1; i < entries.size(); i++) {
-            DuplicateEntry a = entries.get(best);
-            DuplicateEntry b = entries.get(i);
-            if ("oldest".equals(rule)) {
-                long am = a.mtime == 0 ? Long.MAX_VALUE : a.mtime;
-                long bm = b.mtime == 0 ? Long.MAX_VALUE : b.mtime;
-                if (bm < am) best = i;
-            } else if ("shortest".equals(rule)) {
-                if (b.path.length() < a.path.length()) best = i;
-            } else { // "newest" default
-                if (b.mtime > a.mtime) best = i;
+            if (entries.get(i).mtime > entries.get(best).mtime) {
+                best = i;
             }
         }
         return best;

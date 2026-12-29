@@ -308,7 +308,7 @@ public final class FilesLogic {
     // -------------------------------------------------------------------------
 
     public String themeMenuTitle(Context context) {
-        return AppearanceOptions.themeLabel(context);
+        return AppearanceUi.themeLabel(context);
     }
 
     public DrawerAction onDrawerItemSelected(Context context, int menuId) {

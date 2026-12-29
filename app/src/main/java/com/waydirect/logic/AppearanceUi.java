@@ -2,7 +2,7 @@ package com.waydirect.logic;
 
 import android.content.Context;
 
-/** Shared appearance view-state for the option sidebars on each screen. */
+/** Shared appearance labels, actions and view-state for option sidebars. */
 public final class AppearanceUi {
 
     public static final class State {
@@ -34,26 +34,52 @@ public final class AppearanceUi {
 
     /** Cycle the theme and return refreshed labels plus the toast message. */
     public static State cycleTheme(Context context) {
-        String label = AppearanceOptions.cycleTheme(context);
+        String label = ThemePrefs.cycle(context);
         return state(context, true, false, "Theme: " + label);
     }
 
     /** Toggle glass blur; toast explains why when unsupported. */
     public static State toggleBlur(Context context) {
-        String message = AppearanceOptions.toggleBlur(context);
+        String message;
+        if (!GlassBlur.isSupported()) {
+            message = null;
+        } else {
+            boolean enabled = ThemePrefs.toggleBlur(context);
+            message = enabled ? "Glass blur on" : "Glass blur off";
+        }
         if (message == null) {
             return state(context, false, false, "Blur needs Android 12+");
         }
         return state(context, false, true, message);
     }
 
+    public static String themeLabel(Context context) {
+        return "Theme: " + ThemePrefs.currentLabel(context);
+    }
+
+    private static String themeButtonText(Context context) {
+        return "Cycle theme (" + ThemePrefs.currentLabel(context) + ")";
+    }
+
+    private static String blurLabel(Context context) {
+        if (!GlassBlur.isSupported()) {
+            return "Glass blur: N/A (API < 31)";
+        }
+        boolean enabled = ThemePrefs.isBlurEnabled(context);
+        return enabled ? "Glass blur: On" : "Glass blur: Off";
+    }
+
+    private static String blurButtonText() {
+        return GlassBlur.isSupported() ? "Toggle glass blur" : "Blur unavailable";
+    }
+
     private static State state(Context context, boolean themeChanged,
                                boolean blurApplied, String toastMessage) {
         return new State(
-                AppearanceOptions.themeLabel(context),
-                AppearanceOptions.themeButtonText(context),
-                AppearanceOptions.blurLabel(context),
-                AppearanceOptions.blurButtonText(),
+                themeLabel(context),
+                themeButtonText(context),
+                blurLabel(context),
+                blurButtonText(),
                 themeChanged,
                 blurApplied,
                 toastMessage);
