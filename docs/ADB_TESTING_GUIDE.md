@@ -1,5 +1,8 @@
 # ADB Testing Guide — WayDirect Android App
 
+> Updated for branch `refactor/improve_duplicates_route`: package `com.waydirect.debug`,
+> launcher `com.waydirect.android.MainActivity`, Odin + C FFI native build.
+
 This guide covers the full build → install → run → test cycle using `adb` on a physical device.
 
 ---
@@ -9,7 +12,7 @@ This guide covers the full build → install → run → test cycle using `adb` 
 | Tool | Where | Purpose |
 |------|-------|---------|
 | **Odin compiler** | `https://odin-lang.org` | Builds native `.odin` sources |
-| **Android NDK r30** | `D:\Dev\AndroidCLI\sdk\ndk\30.0.16248370` (example) | `clang++` for C/C++ FFI files |
+| **Android NDK r30** | `D:\Dev\AndroidCLI\sdk\ndk\30.0.16248370` (example) | `clang` for thin bionic-safe C FFI files |
 | **Android SDK** | `D:\Dev\AndroidCLI\sdk` (example) | `adb`, `aapt2`, platform tools |
 | **JDK 21** | `JAVA_HOME` | Gradle / Android Gradle Plugin |
 | **Gradle** | `gradlew` wrapper in repo root | Packages Java + resources + `.so` into APK |
@@ -102,12 +105,12 @@ If the app is already installed, `-r` reinstalls it while keeping data.
 ## Step 4 — Launch the app
 
 ```powershell
-D:\Dev\AndroidCLI\sdk\platform-tools\adb.exe shell am start -n com.waydirect.debug/com.waydirect.core.MainActivity
+D:\Dev\AndroidCLI\sdk\platform-tools\adb.exe shell am start -n com.waydirect.debug/com.waydirect.android.MainActivity
 ```
 
 Expected output:
 ```
-Starting: Intent { cmp=com.waydirect.debug/com.waydirect.core.MainActivity }
+Starting: Intent { cmp=com.waydirect.debug/com.waydirect.android.MainActivity }
 ```
 
 The app should appear on the device screen with its Material 3 bottom navigation (Home, Files, Storage, Transfer, Cleaner, Internals).
@@ -125,14 +128,14 @@ D:\Dev\AndroidCLI\sdk\platform-tools\adb.exe logcat -c
 Reproduce the action you want to test, then:
 
 ```powershell
-D:\Dev\AndroidCLI\sdk\platform-tools\adb.exe logcat -d -s WayDirectNative WayDirectBridge WayDirectEngine System.err AndroidRuntime WayDirect
+D:\Dev\AndroidCLI\sdk\platform-tools\adb.exe logcat -d -s WayDirectNative WayDirectBridge WayDirectLog System.err AndroidRuntime
 ```
 
 **Expected successful output:**
 ```
 I WayDirectNative: initAppPaths: {"status":"paths_set","manifest":"...","all_ready":true,...}
-D WayDirectBridge: lease acquired: .../cache/index/files.json by index
-D WayDirectBridge: lease released: ...
+I WayDirectBridge: action=14 ms=12 lease=false replyChars=...
+I WayDirectLog: loadFilesByDay | start
 ```
 
 **Expected crash output (if something fails):**
@@ -147,7 +150,7 @@ E AndroidRuntime: java.lang.UnsatisfiedLinkError: ...
 
 ```powershell
 D:\Dev\AndroidCLI\sdk\platform-tools\adb.exe shell am force-stop com.waydirect.debug
-D:\Dev\AndroidCLI\sdk\platform-tools\adb.exe shell am start -n com.waydirect.debug/com.waydirect.core.MainActivity
+D:\Dev\AndroidCLI\sdk\platform-tools\adb.exe shell am start -n com.waydirect.debug/com.waydirect.android.MainActivity
 ```
 
 ---
@@ -173,10 +176,10 @@ powershell -File native/build-android.ps1
 D:\Dev\AndroidCLI\sdk\platform-tools\adb.exe install -r app/build/outputs/apk/debug/app-debug.apk
 
 # 4. Launch
-D:\Dev\AndroidCLI\sdk\platform-tools\adb.exe shell am start -n com.waydirect.debug/com.waydirect.core.MainActivity
+D:\Dev\AndroidCLI\sdk\platform-tools\adb.exe shell am start -n com.waydirect.debug/com.waydirect.android.MainActivity
 
 # 5. Watch logs
-D:\Dev\AndroidCLI\sdk\platform-tools\adb.exe logcat -s WayDirectNative WayDirectBridge WayDirectEngine AndroidRuntime
+D:\Dev\AndroidCLI\sdk\platform-tools\adb.exe logcat -s WayDirectNative WayDirectBridge WayDirectLog AndroidRuntime
 ```
 
 ---

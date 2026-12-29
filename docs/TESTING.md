@@ -3,7 +3,8 @@
 ## Run unit tests (local)
 
 ```bash
-./gradlew :app:testDebugUnitTest
+./gradlew :app:compileDebugJavaWithJavac :app:testDebugUnitTest
+# offline: add --offline
 ```
 
 Reports:
@@ -17,10 +18,14 @@ app/build/reports/tests/testDebugUnitTest/index.html
 
 | Class | Covers |
 |-------|--------|
-| `TextSanitizerTest` | Space â†’ underscore |
+| `TextSanitizerTest` | Space → underscore |
 | `FileMutatorTest` | Create / rename / delete in a temp folder |
 | `FileItemTest` | Data class fields |
 | `NetworkManagerTest` | Upload token has no spaces |
+| `NetworkManagerLoopbackTest` | Coalesced `FOUND`, `MATCHES`, bare `READY`/`DONE`, timeouts |
+| `FileNamesTest` | Pure Java file-name / parent-path extraction |
+| `FileTypesTest` | Extension → `IMAGE`/`VIDEO`/`TEXT`/`DOCUMENT` classification |
+| `ImageSamplingTest` | Power-of-two downsample calculation |
 
 ---
 
@@ -29,16 +34,16 @@ app/build/reports/tests/testDebugUnitTest/index.html
 ### 1. Where files live
 
 ```text
-app/src/main/java/com/example/WayDirect/.../Foo.java     â† production code
-app/src/test/java/com/example/WayDirect/.../FooTest.java â† unit test
+app/src/main/java/com/waydirect/<package>/Foo.java     ← production code
+app/src/test/java/com/waydirect/<package>/FooTest.java ← unit test
 ```
 
-Mirror the **package** of the class under test.
+Mirror the **package** of the class under test. Pure Java helpers in `logic/` and `util/` are the easiest to test.
 
 ### 2. Minimal test class
 
 ```java
-package com.example.WayDirect.utils;
+package com.waydirect.util;
 
 import org.junit.Test;
 import static org.junit.Assert.assertEquals;
@@ -51,51 +56,53 @@ public class TextSanitizerTest {
 }
 ```
 
-- `@Test` marks a method as a test.
+- `@Test` marks a test method.
 - `assertEquals` / `assertTrue` / `assertFalse` check results.
-- Method names describe the behaviour (`createFileAndDelete`).
+- Method names describe the behaviour.
 
-### 3. Arrange â†’ Act â†’ Assert
+### 3. Arrange → Act → Assert
 
 ```java
 @Test
 public void renameFile() {
-    // Arrange â€“ set up files / objects
+    // Arrange
     FileMutator.createFile(tempDir.getAbsolutePath(), "old.txt");
 
-    // Act â€“ call the code under test
-    FileMutator.Result r = FileMutator.rename(...);
+    // Act
+    FileMutator.Result result = FileMutator.rename(...);
 
-    // Assert â€“ check outcome
-    assertTrue(r.ok);
+    // Assert
+    assertTrue(result.ok);
 }
 ```
 
 ### 4. Temp files (`@Before` / `@After`)
 
-For disk tests, create a temp directory before each test and delete it after (see `FileMutatorTest`). That keeps tests isolated.
+For disk tests, create a temp directory before each test and delete it after (see `FileMutatorTest`).
 
 ### 5. What makes a good unit test
 
-- **Fast** â€“ no network, no real device UI.
-- **Deterministic** â€“ same result every run.
+- **Fast** — no network, no real device UI.
+- **Deterministic** — same result every run.
 - **One main behaviour** per test method.
-- Prefer testing **pure Java** helpers (`FileMutator`, parsers, sanitizers).
+- Prefer testing **pure Java** helpers (`FileNames`, `FileTypes`, `ImageSampling`, `FileMutator`, `TextSanitizer`).
 
 ### 6. What not to unit-test here
 
 | Avoid in unit tests | Prefer |
 |---------------------|--------|
-| JNI / C++ | Device smoke / later native tests |
+| JNI / Odin native | Device smoke / later native tests |
 | Full Fragment UI clicks | Espresso (`androidTest`) |
-| Live WayDirectPC sockets | Manual / integration |
+| Live WayDirectPC sockets | Manual / loopback integration |
+
+`testOptions.unitTests.returnDefaultValues = true` in `app/build.gradle`; Android `Context`-dependent calls are not exercised in local unit tests.
 
 ### 7. Adding a test for a new feature
 
 1. Write or change production code.
-2. Add `SomethingTest.java` under `src/test/java/...`.
+2. Add `SomethingTest.java` under `src/test/java/com/waydirect/...`.
 3. Run `./gradlew :app:testDebugUnitTest`.
-4. If it fails, fix code or test until green.
+4. Fix code or test until green.
 
 ---
 
@@ -106,7 +113,7 @@ app/src/androidTest/java/...
 ./gradlew :app:connectedDebugAndroidTest
 ```
 
-Needs a device/emulator. Dependencies are already in `app/build.gradle`.
+Needs a device/emulator. Dependencies are declared in `app/build.gradle`.
 
 ---
 
@@ -123,5 +130,4 @@ Needs a device/emulator. Dependencies are already in `app/build.gradle`.
 # exit code 0 = pass
 ```
 
-Then continue to `assembleDebug` / `assembleRelease` (see `docs/RELEASE_AND_BUILD.md`).
-
+Then continue to `assembleDebug` / `assembleRelease` (see [RELEASE_AND_BUILD.md](RELEASE_AND_BUILD.md)).

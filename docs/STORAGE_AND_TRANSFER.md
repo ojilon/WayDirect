@@ -12,29 +12,31 @@ Show clear storage statistics. Cleanup moved to the **Cleaner** tab.
 ### Files
 | File | Role |
 |------|------|
-| `fragment_storage.xml` | Summary, progress, stacked category bars, refresh |
-| `StorageFragment.java` | `bridge/Stats.requestSnapshot`, fills UI, sets bar weights |
+| `res/layout/fragment_storage.xml` | Summary, progress, category rows, ring chart, refresh |
+| `screen/StorageFragment.java` | Thin glue: renders `StorageLogic.StorageView` + sidebar appearance |
+| `logic/StorageLogic.java` | Requests/parses snapshot, formats labels and ring byte values |
+| `screen/StorageRingView.java` | Custom ring chart for category bytes |
 
 ### Data flow
 ```
-StorageFragment / HomeFragment
-    â†’ bridge/Stats.requestSnapshot (one shared snapshot file, leased)
-    â†’ NativeEngine action 13 â†’ C++ computes (JSON lib) or serves the file
-    â†’ Java reads the file, fills UI (same parsers as before)
-    â†’ SQLite history row recorded best-effort (cache/stats/stats.db)
+StorageFragment → logic/StorageLogic.loadStats
+    → bridge/Stats.requestSnapshot (one shared snapshot file, leased)
+    → NativeEngine action 13 → native computes or serves the file
+    → StorageLogic parses + formats → StorageFragment renders StorageView
 ```
 
 Device capacity comes from `StorageCapacity.queryDeviceBytes`
 (`StorageStatsManager`, `StatFs` fallback); native falls back to its retail
 floor when Java passes 0.
 
-### Category â€œgraphâ€
-No chart library. A horizontal `LinearLayout` with five coloured `View`s.  
-Java sets each childâ€™s `layout_weight` proportional to bytes.
+### Category "graph"
+`screen/StorageRingView.java` draws a ring from the six category byte values
+(`images`, `videos`, `audio`, `documents`, `system`, `others`) returned by `StorageLogic`.
+No external chart library.
 
 ### Next for Storage
-- Per-folder drill-down from the new `folders` array in snapshots
-- Storage trend graph from `cache/stats/stats.db` (see `CLEANER_IDEAS.md`)
+- Per-folder drill-down from the `folders` array in snapshots
+- Storage trend history (see `CLEANER_IDEAS.md`)
 
 ---
 
@@ -46,14 +48,15 @@ Connect the phone to **WayDirectPC** over hotspot, test link, download/upload fi
 ### Files
 | File | Role |
 |------|------|
-| `fragment_transfer.xml` | DrawerLayout + tab strip + ViewFlipper (guide \| transfer \| search \| browse \| network) |
-| `TransferFragment.java` | UI, index search/confirm, save path, queue, NetworkManager |
+| `res/layout/fragment_transfer.xml` | DrawerLayout + tab strip + ViewFlipper (guide \| transfer \| search \| browse \| network) |
+| `screen/TransferFragment.java` | UI glue: ViewBinding, adapters, dialogs, renders listener events |
+| `logic/TransferLogic.java` | All transfer flow, search, queue orchestration, status text |
 | `storage/FileIndexer.java` | Shared-storage roots + default Downloads save path (walk retired) |
 | `transfer/TransferQueue.java` | `modules/transfer/queue.json` with per-file status |
 | `network/NetworkManager.java` | Socket protocol `/ask` and `/upload` (absolute path OK) |
 | `network/NetworkCallback.java` | Progress + completion (background thread) |
-| `transfer/TransferController.java` | C++ listener wrapper (Action 6) |
-| `core/Config.java` | `HOST` + `PORT` |
+| `transfer/TransferController.java` | Native listener wrapper (Action 6) |
+| `logic/Config.java` | `HOST` + `PORT` |
 
 ### Networking rule
 - **Sockets / hotspot protocol â†’ Java** (`NetworkManager`)
@@ -120,12 +123,12 @@ Client timeouts: 10 s connect, 30 s read â†’ "Timed out waiting for PC
 | `rename` | Rename in place |
 | `delete` | File or folder (recursive) |
 
-Used from Files long-press and path long-press; reuse from Storage cleanup later.
+Used from `logic/FilesLogic` (create/rename/delete) and `logic/CleanerLogic` (`moveToTrash`).
 
 ## Where files live: private internals vs shared outputs
 
 WayDirect is itself a file explorer, so its working files must not leak into
-shared storage (see `storage/AppDirs.java` â€” single policy for the app):
+shared storage (see `bridge/AppDirs.java` — single policy for the app):
 
 - **Private** (`getFilesDir()/WayDirect`, invisible to explorers/other apps):
   native index (`cache/index/files.json`), stats snapshots, logs, future DB.
@@ -149,23 +152,24 @@ shared storage (see `storage/AppDirs.java` â€” single policy for the app):
 | 7  | STORAGE_STATS | retired (merged into 13) |
 | 8  | SEARCH_FILES | Files (file-out) |
 | 9  | FIND_LARGE | Cleaner (file-out) |
-| 10 | FIND_DUPLICATES | Duplicates |
+| 10 | FIND_DUPLICATES | Cleaner duplicates (`logic/CleanerLogic`) |
 | 11 | PLAN_ORGANIZE | Organize (plan file out) |
 | 12 | APPLY_ORGANIZE | Organize (plan file in, report out) |
-| 13 | GET_CACHED_STATS | Storage + Home via bridge/Stats (file-backed, force on 0) |
-| 14 | INIT_APP_PATHS | MainActivity (once at startup) |
-| 15 | BUILD_INDEX | planned UI (Transfer refresh / Files) |
-| 16 | INVALIDATE_CACHE | delete / organize flows via `NativeCache` |
-| 17 | INDEX_META | planned UI |
-| 18 | SEARCH_INDEX | planned UI (`query\|max_results`) |
-| 19 | READ_TEXT_FILE | Document viewer (`path\|max_bytes`, read-only) |
+| 13 | GET_CACHED_STATS | Storage via `bridge/Stats` (file-backed, force on 0) |
+| 14 | INIT_APP_PATHS | `android/MainActivity` (once at startup) |
+| 15 | BUILD_INDEX | Home, Transfer refresh/index warm |
+| 16 | INVALIDATE_CACHE | delete / trash flows via `NativeCache` |
+| 17 | INDEX_META | `logic/TransferLogic` |
+| 18 | SEARCH_INDEX | Transfer upload/search tabs (`out\|index\|max\|query`) |
+| 19 | READ_TEXT_FILE | `logic/PreviewLogic` (TextViewer / Document, read-only) |
+| 21 | GROUP_INDEX_BY_DAY | `logic/HomeLogic` |
 
 ---
 
 ## Config
 
 ```java
-// core/Config.java
+// logic/Config.java
 public static final String HOST = "192.168.43.41";
 public static final int PORT = 5000;
 ```

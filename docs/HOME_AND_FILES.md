@@ -1,4 +1,4 @@
-# Home & Files – How it works
+# Home & Files — how it works
 
 This document explains the current architecture of the **Home** and **Files** screens so you can learn how the pieces connect.
 
@@ -6,114 +6,99 @@ This document explains the current architecture of the **Home** and **Files** sc
 
 ## Big picture
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│  MainActivity                                               │
-│  - Owns bottom navigation                                   │
-│  - Switches Fragments                                       │
-│  - Provides navigateTo(id) for shortcuts                    │
-└─────────────────────────────────────────────────────────────┘
-          │
-          ├── HomeFragment          (fragment_home.xml)
-          │     └── calls NativeEngine (storage stats)
-          │
-          ├── FilesFragment         (fragment_files.xml)
-          │     └── calls NativeEngine (list directory)
-          │
-          ├── StorageFragment
-          └── TransferFragment
+```text
+android/MainActivity  (single entry point: native init, permission, bottom nav)
+        │  switchToScreen(String)
+        ├── screen/HomeFragment   → logic/HomeLogic
+        ├── screen/FilesFragment  → logic/FilesLogic
+        ├── screen/StorageFragment → logic/StorageLogic
+        └── …
 ```
 
-**Rule:** Java + XML only handle UI and navigation.
-C++ (via the `bridge/` doorway) computes into files under the private app
-home; JNI carries only `{status, path}` replies, never bulk data.
+**Rule:** `screen/` holds Android glue (lifecycle, ViewBinding, adapters, dialogs, rendering); `logic/` owns flow, status text and decisions; `bridge/` is the untouched doorway to native. JNI carries small `{status, path}` replies, never bulk data.
 
 ---
 
 ## Home screen
 
 ### Files involved
+
 | File | Role |
 |------|------|
-| `fragment_home.xml` | Layout: storage card, category rows, quick-action buttons |
-| `HomeFragment.java` | Inflates layout, asks C++ for stats, updates UI, wires buttons |
-| `colors.xml` / `themes.xml` | Central design tokens |
+| `res/layout/fragment_home.xml` | Recent-by-day list, shortcut buttons, options sidebar |
+| `screen/HomeFragment.java` | Inflates layout, wires shortcuts and sidebar, renders `DaysResult` |
+| `logic/HomeLogic.java` | Builds index, groups by day, parses JSON, shortcut/appearance decisions |
+| `screen/DaySectionAdapter.java` + `DaySection.java` | Day sections with up to 4 preview thumbnails |
 
 ### Flow
-1. `HomeFragment` is shown when the app starts (or when bottom nav “Home” is pressed).
-2. In `setupUI()` it calls:
-   ```java
-   Stats.requestSnapshot(context, false, callback);
-   ```
-3. The bridge runs C++ Action 13 (or serves the snapshot file), Java reads the
-   file — one JSON object containing:
-   - `total_bytes`, `used_bytes`, `progress_percent`
-   - `breakdown` → images / videos / audio / documents / others
-   - `folders` → top-level folders by size (new in Step 5)
-4. Java parses the file content and fills:
-   - progress bar
-   - “X GB used of Y GB”
-   - category sizes
+
+1. `HomeFragment.onCreateView` creates `HomeLogic`, wires shortcuts/sidebar and calls `logic.loadDays(...)`.
+2. `HomeLogic.loadDays` shows `"Indexing files…"`, runs `NativeEngine.buildIndexAsync` (Action 15), then `groupIndexByDayAsync` (Action 21, 14 days / 50 per day).
+3. It reads the grouped JSON via `PathCache` / `NativeCache`, parses `days[]` → `DaySection` objects and computes the status (`"N day(s)"`, `"No recent files"`, `"No day data yet"`).
+4. `HomeFragment` submits the sections to `DaySectionAdapter` and sets `homeDaysStatus`.
+5. `logic.recentTransferHint(context)` fills `recentTransfersEmpty` (refreshed in `onResume`).
 
 ### Quick actions
-The four buttons call `MainActivity.navigateTo(...)` which simply selects the matching bottom-nav item.  
-No logic is duplicated.
+
+`HomeLogic.onShortcut(id)` returns a `ShortcutAction` (screen name or message). `HomeFragment` calls `MainActivity.switchToScreen(name)` or shows the toast — no duplicated navigation logic.
 
 ---
 
 ## Files screen
 
 ### Files involved
+
 | File | Role |
 |------|------|
-| `fragment_files.xml` | DrawerLayout + search bar + path + RecyclerView + empty state |
-| `nav_header.xml` / `nav_menu.xml` | Left sidebar content |
-| `item_file.xml` | One row in the list |
-| `FileItem.java` | Data class for a row |
-| `FileAdapter.java` | RecyclerView adapter |
-| `FilesFragment.java` | Wires everything and talks to C++ |
+| `res/layout/fragment_files.xml` | DrawerLayout + search bar + path bar + RecyclerView + empty state |
+| `res/menu/nav_menu.xml` | Left drawer items |
+| `res/layout/item_file.xml` | Flat list row with 1dp separator |
+| `screen/FileItem.java` | Public final row data (`name`, `path`, `details`, `directory`, `sizeBytes`) |
+| `screen/FileAdapter.java` | RecyclerView adapter (selection mode lives here) |
+| `screen/FilesFragment.java` | ViewBinding, dialogs, drawer and rendering from `ViewState` |
+| `logic/FilesLogic.java` | Directory listing, search, mutations, dialog text, drawer decisions |
 
-### Flow – browsing
-1. User opens Files tab (bottom nav or Home shortcut).
-2. `FilesFragment` calls `loadDirectory(...)` (restores the last folder from
-   `BrowseSession`, else shared-storage root).
-3. That sends **Action ID 3** to C++ with the path.
-4. C++ returns simple JSON: `{ "files": ["name1", "name2", ...] }`.
-5. Java turns each name into a `FileItem` and gives the list to `FileAdapter`.
-6. Tapping a folder calls `loadDirectory(item.getPath())` again; Up climbs.
+### Flow — browsing
 
-### Flow – side panel
-- Hamburger opens the drawer.
-- Menu items just call `loadDirectory(...)` with a known path (Downloads, DCIM, etc.).
+1. `FilesLogic.onScreenShown` restores last folder from `BrowseSession.filesCurrentPath` or uses `AppDirs.externalRoot()`.
+2. `logic.loadDirectory` persists the path, sends **Action 3** (`NativeEngine.processActionAsync`) and emits a `ViewState` loading update, then a `ViewState` with parsed `FileItem` rows.
+3. `FilesLogic.onRowClick` chooses browse vs open; `FileOpenHelper` + `logic/FileTypes` picks the viewer Activity.
+4. `logic.goUp` navigates to the parent or emits `"Already at the top"`.
 
-### Flow – search
-- User types in the search bar and presses search.
-- Java sends scoped search (Action 8) with an out-file; C++ writes matches there.
-- Java reads the file: exact + related matches appear under the header,
-  previous results show instantly with a "(cached)" tag while fresh ones build.
-- Long-press on a result offers open / delete flows.
+### Flow — side drawer
+
+`FilesLogic.onDrawerItemSelected(menuId)` maps `R.id.nav_*` to destination paths (Downloads, DCIM, Movies, Documents, refresh), a theme cycle (`AppearanceUi`) or `"External / SD – coming soon"`. The Fragment only checks the theme menu title and renders the returned `ViewState`.
+
+### Flow — search
+
+- User presses search; `FilesLogic.onSearchSubmitted` trims the query and calls `search`.
+- `PathCache.remember("search", out)` moves the previous result path to `previous`; cached items are shown immediately under `"Searching…"`.
+- `NativeEngine.searchFilesAsync` (Action 8) writes exact/related matches to `out`; a `"busy"` reply retries once after 400 ms (stale queries ignored).
+- Result header becomes `Results for "<query>"` / `No results for "<query>"`.
+
+### Flow — create / rename / delete
+
+Dialogs stay in `FilesFragment`; option labels, hints, prompt text and post-mutation reload flow live in `FilesLogic` (`createEntry`, `rename`, `delete` call `FileMutator` and reload the current directory on success, invalidating the stats snapshot on delete).
 
 ---
 
 ## Document viewer
 
-When the user taps a **file** (not a folder):
+Tapping a file calls `FileOpenHelper.open(context, path)`:
 
-1. Show a small dialog: “Open” / “Cancel”.
-2. If Open → start `DocumentActivity` (already declared in Manifest).
-3. Text-like files render through the C++ `preview` module (Action 19:
-   capped lines, binary refused). Rich formats wait on third_party engines.
+1. `logic/FileTypes.kindOf(path)` classifies by extension → `ImageActivity`, `VideoActivity`, `TextViewerActivity` or `DocumentActivity`.
+2. `logic/PreviewLogic.load(...)` calls native **Action 19** (capped lines, binary refused), parses JSON and returns display text + route log info.
+
+See [MEDIA_AND_DOCUMENTS.md](MEDIA_AND_DOCUMENTS.md).
 
 ---
 
 ## Design system (central)
 
-All colours live in:
-- `res/values/colors.xml`          → dark (default)
-- `res/values-night/colors.xml`    → light
-
-`themes.xml` wires those colours into Material3 roles.  
-Change a colour once → whole app updates.
+- `res/values/colors.xml` → dark (default)
+- `res/values-night/colors.xml` → light
+- `res/values/themes.xml` wires those colours into Material 3 roles.
+- Flat rows (`item_file.xml`), thin separators, square Cleaner controls — see [XML_UI_GUIDE.md](XML_UI_GUIDE.md).
 
 ---
 
@@ -121,17 +106,19 @@ Change a colour once → whole app updates.
 
 | ID | Purpose | Called from |
 |----|---------|-------------|
-| 3  | List directory | FilesFragment |
-| 8  | Scoped search → result file | FilesFragment |
-| 13 | Cached stats → snapshot file | bridge/Stats (Home, Storage) |
+| 3 | List directory | `logic/FilesLogic` |
+| 8 | Scoped search → result file | `logic/FilesLogic` |
+| 15, 17, 18, 21 | Index build / meta / search / group-by-day | `logic/HomeLogic`, `logic/TransferLogic` |
+| 19 | Capped text preview | `logic/PreviewLogic` |
+| 13 | Cached stats snapshot | `bridge/Stats` (`logic/StorageLogic`) |
 
-Full table lives in `native/FUTURE_JNI_AND_CPP23.md`.
+Full table lives in `bridge/NativeEngine.java`.
 
 ---
 
 ## What you should remember
 
-- **Fragments own their layout.** MainActivity only switches them.
+- **Fragments own their layout; logic owns the flow.** `MainActivity` only switches fragments.
 - **Never put business logic in the Activity or XML.**
-- Prefer **files over JNI strings**: C++ writes results, Java reads them.
-- Keep UI code thin; push hard work to the C++ modules in `native/`.
+- Prefer **files over JNI strings**: native writes results, Java reads them.
+- Leave `// TODO: candidate for native/` on remaining heavy Java work.

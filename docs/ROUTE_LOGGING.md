@@ -13,6 +13,7 @@
   …
 ```
 
+- Callers live in `logic/*Logic.java` (screen flow) and `bridge/` (native/bridge steps); `screen/` only renders views.
 - One **folder per route** (short name: letters, digits, `_`, `-`).
 - One **file per calendar day** (device local date).
 - Line format: `HH:mm:ss.SSS [I|W|E] message`
@@ -35,10 +36,11 @@ String path = RouteLogger.logPathFor(context, "storage"); // pass to native
 
 Storage snapshot already passes `logPath` as the last `|` field of the payload.
 
-## Native sample
+## Native side
 
-See `native/core/src/route_log_sample.odin` — copy the helpers into a real package
-and implement append via C FS (`open`/`write` with append), not `core:os` on Android.
+Odin modules under `native/` append to these route files where wired; `Bridge.run` always
+logs one `WayDirectBridge` logcat line (`action`, duration, lease, reply size). Do not use
+`core:os` for filesystem writes on Android — native file I/O goes through bionic-safe C FFI.
 
 ## Where to look on device
 

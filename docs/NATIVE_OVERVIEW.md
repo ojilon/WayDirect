@@ -1,7 +1,11 @@
 # Native overview â€” Odin October 2025 sweep Â· Android 10 target
 
 > **Branch** `arena/e58556e6-WayDirect` (off `3db8fbc fix`).  
-> **Toolchain** Odin `dev-2025-10` + NDK 29.x + CMake 3.22.1, ABI `arm64-v8a` only.  
+> **Historical overview (Odin `dev-2025-10` + NDK 29.x + CMake 3.22.1 era).**
+> Current branch `refactor/improve_duplicates_route` uses Odin `dev-2026-11` +
+> NDK 30.0.16248370, **no CMake/C++**, pure Odin JNI (`native/jni/waydirect_jni.odin`)
+> and `native/build-android.ps1` → `app/src/main/jniLibs/arm64-v8a/`.
+> See [native/MODULES.md](../native/MODULES.md) and [README.md](../README.md).
 > **Scope** Sweep through `native/` â†’ correct Odin syntax, add C wrappers for bionic, add header comments, update README.
 
 ---

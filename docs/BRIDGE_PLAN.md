@@ -1,4 +1,10 @@
-# Bridge plan: file-backed Java â†” C++ (step by step)
+# Bridge plan: file-backed Java ↔ C++ (step by step — historical)
+
+> **Current state:** the file-backed bridge described here is implemented, but the native
+> engine is now **Odin + bionic-safe C FFI** (no C++ / CMake in the Gradle build), and the
+> Java side uses `logic/*Logic.java` + thin `screen/` Fragments under `com.waydirect.*`.
+> See [APP_MAP.md](APP_MAP.md), [native/MODULES.md](../native/MODULES.md) and
+> [README.md](../README.md) for current paths.
 
 Status: plan only â€” implemented one step at a time, each verified on device.
 Vision owner: you. This file is the shared checklist; check boxes as we land steps.

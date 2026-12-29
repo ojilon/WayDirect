@@ -1,20 +1,34 @@
 # Media & document viewers
 
-How opening a file chooses a full-window Activity, and how C++ / third_party fits later.
+How opening a file chooses a full-window Activity, and where the shared logic lives.
 
 ---
 
 ## Open path
 
-```
-FilesFragment (tap file)
-    â†’ FileOpenHelper.open(context, path)
-        â†’ .jpg/.png/...  â†’ ImageActivity
-        â†’ .mp4/.mkv/...  â†’ VideoActivity
-        â†’ everything else â†’ DocumentActivity
+```text
+FilesAdapter / CleanerFragment / HomeFragment (tap file)
+    → screen/FileOpenHelper.open(context, path)
+        → logic/FileTypes.kindOf(path)
+            → IMAGE    → ImageActivity
+            → VIDEO    → VideoActivity
+            → TEXT     → TextViewerActivity
+            → DOCUMENT → DocumentActivity
 ```
 
-Same helper is used from long-press **Open file**.
+`FileOpenHelper` is the single entry point — do not scatter extension checks. Text-like types use `TextViewerActivity` (native-capped read); unknown types fall through to `DocumentActivity`.
+
+---
+
+## Shared logic
+
+| Helper | Role |
+|--------|------|
+| `logic/FileTypes.java` | Pure Java extension → `Kind` classification (unit-tested) |
+| `logic/PreviewLogic.java` | `"Reading…"`, missing-path toasts, `NativeEngine.readTextFileAsync` (Action 19), JSON parsing (lines/text, binary, truncated, pretty JSON), route logging |
+| `logic/MediaLogic.java` | Image/video status text, `ImageSampling.sampleSize` (max side 2048dp), existence checks |
+| `logic/ImageSampling.java` | Pure Java power-of-two downsample calculation (unit-tested) |
+| `logic/FileNames.java` | Pure Java file-name / parent-path extraction (unit-tested) |
 
 ---
 
@@ -22,10 +36,10 @@ Same helper is used from long-press **Open file**.
 
 | Piece | Role |
 |-------|------|
-| `activity_image.xml` | Toolbar, path, ImageView |
-| `ImageActivity.java` | Downsamples with `BitmapFactory`, shows image |
+| `res/layout/activity_image.xml` | Toolbar, path, ImageView, placeholder |
+| `screen/ImageActivity.java` | Downsamples with `BitmapFactory` using `MediaLogic.imageSampleSize` |
 
-Works offline for common still formats. No C++ required yet.
+Works offline for common still formats. `// TODO: candidate for native/` marks the decode/downsample path for a possible future C++ decoder.
 
 ---
 
@@ -33,69 +47,35 @@ Works offline for common still formats. No C++ required yet.
 
 | Piece | Role |
 |-------|------|
-| `activity_video.xml` | Toolbar, path, VideoView |
-| `VideoActivity.java` | `VideoView` + `MediaController`, plays local URI |
+| `res/layout/activity_video.xml` | Toolbar, path, VideoView, placeholder |
+| `screen/VideoActivity.java` | `VideoView` + `MediaController`, plays local URI |
 
-Device codecs decide what plays. Advanced decoding can move to C++ + `native/third_party` later.
+Device codecs decide what plays. Advanced decoding can move to native under `native/third_party` later.
 
 ---
 
-## DocumentActivity
+## TextViewerActivity & DocumentActivity
 
 | Piece | Role |
 |-------|------|
-| `activity_document.xml` | Toolbar, path, scrollable monospace content |
-| `DocumentActivity.java` | Receives path; renders via C++ preview (Action 19) |
-| `native/preview/` | Read-only text reader (capped, binary refused) |
+| `res/layout/activity_text_viewer.xml`, `activity_document.xml` | Toolbar, path, scrollable content |
+| `screen/TextViewerActivity.java`, `DocumentActivity.java` | Thin Activities: bind views, show loading text, set `PreviewLogic` result |
+| `logic/PreviewLogic.java` | Native read (256 KB for text viewer, 64 KB for document viewer), parse, format, log |
+| `native/preview/` | Read-only capped text reader (binary refused) |
 
-**Do not** add document libraries to C++ until they live under `native/third_party/` (see that README).
+Both Activities call `PreviewLogic.load(...)` and only render `preview.text`. Rich formats wait on native/third_party engines.
 
 ---
 
 ## Manifest
 
-All three activities are registered, `exported="false"`, theme `Theme.WayDirect`.
-
----
-
-## third_party
-
-Install heavy libs only under:
-
-```text
-native/third_party/
-```
-
-Git ignores the binaries; the README stays tracked. Switching branches on the same machine keeps the libs in place.
-
----
-
-## Template C++ (documents â€“ no external includes yet)
-
-`native/documents/include/WayDirect/documents/document_engine.hpp` exposes:
-
-```cpp
-namespace WayDirect::documents {
-    std::string filter_documents(std::string_view path);
-}
-```
-
-When you pick a library:
-
-1. Put it in `native/third_party/<name>/`
-2. Link from `native/CMakeLists.txt`
-3. Add an Action ID in `WayDirect_engine.cpp` (e.g. open document â†’ return page count / text / base64 preview)
-4. Call from `DocumentActivity` via `bridge/NativeEngine` wrappers
-
-Text preview already works today through `native/preview/` (Action 19) â€”
-rich rendering is what waits on libraries.
+All four viewer Activities are registered with `exported="false"` and theme `Theme.WayDirect`.
 
 ---
 
 ## Learning points
 
-1. One helper (`FileOpenHelper`) decides the viewer â€” do not scatter extension checks.
+1. One helper (`FileOpenHelper`) + one pure classifier (`FileTypes`) decide the viewer.
 2. Viewers are full Activities so they take over the whole window (as designed).
-3. Image/video work in pure Java first; documents wait on libraries.
-4. Never commit third_party blobs; only the install path is shared by convention.
-
+3. Image/video decoding in Java for now; text preview via native Action 19.
+4. Install heavy third_party libs only under `native/third_party/` (gitignored binaries).
