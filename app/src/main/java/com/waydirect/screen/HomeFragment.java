@@ -13,6 +13,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.waydirect.android.MainActivity;
 import com.waydirect.databinding.FragmentHomeBinding;
+import com.waydirect.logic.AppearanceUi;
 import com.waydirect.logic.GlassBlur;
 import com.waydirect.logic.HomeLogic;
 import com.waydirect.logic.UiChrome;
@@ -21,7 +22,7 @@ import com.waydirect.logic.UiChrome;
  * Home tab — recent files grouped by day + shortcut chips to other tabs.
  *
  * <p>Android glue only: lifecycle, ViewBinding, adapter wiring and navigation.
- * Indexing/grouping, JSON parsing and label text live in {@link HomeLogic}.
+ * All status text and screen-flow decisions live in {@link HomeLogic}.
  */
 public class HomeFragment extends Fragment implements DaySectionAdapter.Listener {
 
@@ -39,23 +40,62 @@ public class HomeFragment extends Fragment implements DaySectionAdapter.Listener
         return binding.getRoot();
     }
 
+    @Override
+    public void onResume() {
+        super.onResume();
+        if (binding != null) {
+            binding.recentTransfersEmpty.setText(logic.recentTransferHint(requireContext()));
+        }
+    }
+
+    @Override
+    public void onDestroyView() {
+        super.onDestroyView();
+        binding = null;
+    }
+
+    @Override
+    public void onSeeMore(DaySection section) {
+        toast(logic.seeMoreText(section));
+    }
+
+    @Override
+    public void onFileClick(DaySection.FileEntry file) {
+        FileOpenHelper.open(requireContext(), file.path);
+    }
+
+    // -------------------------------------------------------------------------
+    // View wiring
+    // -------------------------------------------------------------------------
+
     private void setupUI() {
         daysAdapter = new DaySectionAdapter(this);
         binding.homeDaysList.setLayoutManager(new LinearLayoutManager(requireContext()));
         binding.homeDaysList.setAdapter(daysAdapter);
 
-        wireShortcuts();
-        refreshRecentTransfersHint();
-        wireDayLoading();
+        binding.actionFiles.setOnClickListener(v -> onShortcut(HomeLogic.SHORTCUT_FILES));
+        binding.actionTransfer.setOnClickListener(v -> onShortcut(HomeLogic.SHORTCUT_TRANSFER));
+        binding.actionStorage.setOnClickListener(v -> onShortcut(HomeLogic.SHORTCUT_STORAGE));
+        binding.actionTerminal.setOnClickListener(v -> onShortcut(HomeLogic.SHORTCUT_TERMINAL));
+
+        binding.recentTransfersEmpty.setText(logic.recentTransferHint(requireContext()));
+        loadDays();
     }
 
-    private void wireDayLoading() {
+    private void onShortcut(String shortcutId) {
+        HomeLogic.ShortcutAction action = logic.onShortcut(shortcutId);
+        if (action.screenName != null) {
+            ((MainActivity) requireActivity()).switchToScreen(action.screenName);
+        } else {
+            toast(action.message);
+        }
+    }
+
+    private void loadDays() {
         logic.loadDays(requireContext(), new HomeLogic.Listener() {
             @Override
-            public void onLoading() {
-                if (binding != null) {
-                    binding.homeDaysStatus.setText("Indexing files…");
-                }
+            public void onLoading(String statusText) {
+                if (binding != null) binding.homeDaysStatus.setText(statusText);
             }
 
             @Override
@@ -67,79 +107,33 @@ public class HomeFragment extends Fragment implements DaySectionAdapter.Listener
         });
     }
 
-    private void wireShortcuts() {
-        binding.actionFiles.setOnClickListener(v ->
-                ((MainActivity) requireActivity()).switchToScreen("files"));
-        binding.actionTransfer.setOnClickListener(v ->
-                ((MainActivity) requireActivity()).switchToScreen("transfer"));
-        binding.actionStorage.setOnClickListener(v ->
-                ((MainActivity) requireActivity()).switchToScreen("storage"));
-        binding.actionTerminal.setOnClickListener(v ->
-                Toast.makeText(getContext(), "Terminal – coming soon", Toast.LENGTH_SHORT).show());
-    }
-
     private void setupSidebar() {
         binding.btnOpenHomeDrawer.setOnClickListener(v ->
                 binding.homeDrawerLayout.openDrawer(GravityCompat.END));
+        binding.homeOptionsSidebar.sidebarTitle.setText(logic.sidebarTitle());
+        applyAppearance(logic.initialAppearance(requireContext()));
 
-        View panel = binding.homeOptionsSidebar.getRoot();
-        binding.homeOptionsSidebar.sidebarTitle.setText("Home options");
-        refreshAppearanceLabels();
-        GlassBlur.applyFromPrefs(panel, requireContext());
-
-        binding.homeOptionsSidebar.btnTheme.setOnClickListener(v -> {
-            String label = logic.cycleTheme(requireContext());
-            refreshAppearanceLabels();
-            if (getActivity() != null) UiChrome.apply(getActivity());
-            Toast.makeText(getContext(), "Theme: " + label, Toast.LENGTH_SHORT).show();
-        });
-
-        binding.homeOptionsSidebar.btnBlur.setOnClickListener(v -> {
-            String message = logic.toggleBlur(requireContext());
-            if (message == null) {
-                Toast.makeText(getContext(), "Blur needs Android 12+", Toast.LENGTH_SHORT).show();
-                return;
-            }
-            GlassBlur.applyFromPrefs(panel, requireContext());
-            refreshAppearanceLabels();
-            Toast.makeText(getContext(), message, Toast.LENGTH_SHORT).show();
-        });
+        binding.homeOptionsSidebar.btnTheme.setOnClickListener(v ->
+                applyAppearance(logic.cycleTheme(requireContext())));
+        binding.homeOptionsSidebar.btnBlur.setOnClickListener(v ->
+                applyAppearance(logic.toggleBlur(requireContext())));
     }
 
-    private void refreshAppearanceLabels() {
+    private void applyAppearance(AppearanceUi.State state) {
         if (binding == null) return;
-        binding.homeOptionsSidebar.themeLabel.setText(logic.themeLabel(requireContext()));
-        binding.homeOptionsSidebar.btnTheme.setText(logic.themeButtonText(requireContext()));
-        binding.homeOptionsSidebar.blurLabel.setText(logic.blurLabel(requireContext()));
-        binding.homeOptionsSidebar.btnBlur.setText(logic.blurButtonText());
+        binding.homeOptionsSidebar.themeLabel.setText(state.themeLabel);
+        binding.homeOptionsSidebar.btnTheme.setText(state.themeButtonText);
+        binding.homeOptionsSidebar.blurLabel.setText(state.blurLabel);
+        binding.homeOptionsSidebar.btnBlur.setText(state.blurButtonText);
+        if (state.themeChanged && getActivity() != null) UiChrome.apply(getActivity());
+        if (state.blurApplied) {
+            GlassBlur.applyFromPrefs(binding.homeOptionsSidebar.getRoot(), requireContext());
+        }
+        toast(state.toastMessage);
     }
 
-    @Override
-    public void onSeeMore(DaySection section) {
-        Toast.makeText(getContext(),
-                "See more: " + section.day + " (" + section.files.size() + " files)",
-                Toast.LENGTH_SHORT).show();
-    }
-
-    @Override
-    public void onFileClick(DaySection.FileEntry file) {
-        FileOpenHelper.open(requireContext(), file.path);
-    }
-
-    private void refreshRecentTransfersHint() {
-        if (binding == null) return;
-        binding.recentTransfersEmpty.setText(logic.recentTransferHint(requireContext()));
-    }
-
-    @Override
-    public void onResume() {
-        super.onResume();
-        if (binding != null) refreshRecentTransfersHint();
-    }
-
-    @Override
-    public void onDestroyView() {
-        super.onDestroyView();
-        binding = null; // drop ViewBinding so async callbacks cannot touch destroyed views
+    private void toast(String message) {
+        if (message == null || getContext() == null) return;
+        Toast.makeText(getContext(), message, Toast.LENGTH_SHORT).show();
     }
 }

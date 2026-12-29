@@ -312,34 +312,16 @@ public final class CleanerLogic {
         return "Cleaner options";
     }
 
-    public AppearanceState initialAppearance(Context context) {
-        return appearanceState(context, false, true, null);
+    public AppearanceUi.State initialAppearance(Context context) {
+        return AppearanceUi.initial(context);
     }
 
-    public AppearanceState cycleTheme(Context context) {
-        String label = AppearanceOptions.cycleTheme(context);
-        return appearanceState(context, true, false, "Theme: " + label);
+    public AppearanceUi.State cycleTheme(Context context) {
+        return AppearanceUi.cycleTheme(context);
     }
 
-    /** Returns a toast message, or null when glass blur is unavailable. */
-    public AppearanceState toggleBlur(Context context) {
-        String message = AppearanceOptions.toggleBlur(context);
-        if (message == null) {
-            return appearanceState(context, false, false, "Blur needs Android 12+");
-        }
-        return appearanceState(context, false, true, message);
-    }
-
-    private AppearanceState appearanceState(Context context, boolean themeChanged,
-                                            boolean blurApplied, String toastMessage) {
-        return new AppearanceState(
-                AppearanceOptions.themeLabel(context),
-                AppearanceOptions.themeButtonText(context),
-                AppearanceOptions.blurLabel(context),
-                AppearanceOptions.blurButtonText(),
-                themeChanged,
-                blurApplied,
-                toastMessage);
+    public AppearanceUi.State toggleBlur(Context context) {
+        return AppearanceUi.toggleBlur(context);
     }
 
     // -------------------------------------------------------------------------
@@ -505,25 +487,4 @@ public final class CleanerLogic {
         }
     }
 
-    public static final class AppearanceState {
-        public final String themeLabel;
-        public final String themeButtonText;
-        public final String blurLabel;
-        public final String blurButtonText;
-        public final boolean themeChanged;
-        public final boolean blurApplied;
-        public final String toastMessage;
-
-        AppearanceState(String themeLabel, String themeButtonText, String blurLabel,
-                        String blurButtonText, boolean themeChanged, boolean blurApplied,
-                        String toastMessage) {
-            this.themeLabel = themeLabel;
-            this.themeButtonText = themeButtonText;
-            this.blurLabel = blurLabel;
-            this.blurButtonText = blurButtonText;
-            this.themeChanged = themeChanged;
-            this.blurApplied = blurApplied;
-            this.toastMessage = toastMessage;
-        }
-    }
 }

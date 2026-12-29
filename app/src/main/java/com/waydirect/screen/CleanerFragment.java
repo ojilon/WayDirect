@@ -16,6 +16,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.waydirect.databinding.FragmentCleanerBinding;
+import com.waydirect.logic.AppearanceUi;
 import com.waydirect.logic.CleanerLogic;
 import com.waydirect.logic.GlassBlur;
 import com.waydirect.logic.UiChrome;
@@ -165,7 +166,7 @@ public class CleanerFragment extends Fragment {
                 applyAppearance(logic.toggleBlur(requireContext())));
     }
 
-    private void applyAppearance(CleanerLogic.AppearanceState state) {
+    private void applyAppearance(AppearanceUi.State state) {
         if (binding == null) return;
         binding.duplicatesOptionsSidebar.themeLabel.setText(state.themeLabel);
         binding.duplicatesOptionsSidebar.btnTheme.setText(state.themeButtonText);

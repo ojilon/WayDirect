@@ -33,14 +33,18 @@ public final class InternalLogic {
     public static final class DirectoryState {
         public final String path;
         public final boolean canGoUp;
+        public final boolean isEmpty;
         public final List<Entry> entries;
 
         public DirectoryState(String path, boolean canGoUp, List<Entry> entries) {
             this.path = path;
             this.canGoUp = canGoUp;
+            this.isEmpty = entries.isEmpty();
             this.entries = entries;
         }
     }
+
+    public enum EntryAction { OPEN_FOLDER, OPEN_VIEWER }
 
     private File root;
     private File current;
@@ -90,6 +94,15 @@ public final class InternalLogic {
     /** Current path, up availability and sorted rows. */
     public DirectoryState currentState() {
         return readCurrentDirectory();
+    }
+
+    /** Decide what a row tap means: enter a folder or open a file in a viewer. */
+    public EntryAction onEntryClick(String path) {
+        return userTappedEntry(path) ? EntryAction.OPEN_FOLDER : EntryAction.OPEN_VIEWER;
+    }
+
+    public String longPressMessage() {
+        return "Read-only — no actions here";
     }
 
     private DirectoryState readCurrentDirectory() {

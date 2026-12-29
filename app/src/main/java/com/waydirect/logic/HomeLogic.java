@@ -27,9 +27,13 @@ import java.util.List;
 public final class HomeLogic {
 
     private static final String ROUTE = "home";
+    public static final String SHORTCUT_FILES = "files";
+    public static final String SHORTCUT_TRANSFER = "transfer";
+    public static final String SHORTCUT_STORAGE = "storage";
+    public static final String SHORTCUT_TERMINAL = "terminal";
 
     public interface Listener {
-        void onLoading();
+        void onLoading(String statusText);
         void onResult(DaysResult result);
     }
 
@@ -45,7 +49,7 @@ public final class HomeLogic {
 
     /** Start indexing and grouping; callbacks are delivered on the main thread. */
     public void loadDays(Context context, Listener listener) {
-        listener.onLoading();
+        listener.onLoading("Indexing files…");
         RouteLogger.step(context, ROUTE, "loadFilesByDay", "start");
 
         String root = AppDirs.externalRoot().getPath();
@@ -133,33 +137,41 @@ public final class HomeLogic {
                 + Math.max(0, list.size() - 1) + " more";
     }
 
-    public String themeLabel(Context context) {
-        return AppearanceOptions.themeLabel(context);
+    // -------------------------------------------------------------------------
+    // Shortcuts, sidebar text and appearance
+    // -------------------------------------------------------------------------
+
+    public ShortcutAction onShortcut(String shortcutId) {
+        if (SHORTCUT_FILES.equals(shortcutId)) {
+            return new ShortcutAction(SHORTCUT_FILES, null);
+        }
+        if (SHORTCUT_TRANSFER.equals(shortcutId)) {
+            return new ShortcutAction(SHORTCUT_TRANSFER, null);
+        }
+        if (SHORTCUT_STORAGE.equals(shortcutId)) {
+            return new ShortcutAction(SHORTCUT_STORAGE, null);
+        }
+        return new ShortcutAction(null, "Terminal – coming soon");
     }
 
-    public String themeButtonText(Context context) {
-        return AppearanceOptions.themeButtonText(context);
+    public String seeMoreText(DaySection section) {
+        return "See more: " + section.day + " (" + section.files.size() + " files)";
     }
 
-    public String cycleTheme(Context context) {
-        return AppearanceOptions.cycleTheme(context);
+    public String sidebarTitle() {
+        return "Home options";
     }
 
-    public boolean isBlurSupported() {
-        return AppearanceOptions.isBlurSupported();
+    public AppearanceUi.State initialAppearance(Context context) {
+        return AppearanceUi.initial(context);
     }
 
-    public String blurLabel(Context context) {
-        return AppearanceOptions.blurLabel(context);
+    public AppearanceUi.State cycleTheme(Context context) {
+        return AppearanceUi.cycleTheme(context);
     }
 
-    public String blurButtonText() {
-        return AppearanceOptions.blurButtonText();
-    }
-
-    /** Toggle blur and return the toast message; returns null if unsupported. */
-    public String toggleBlur(Context context) {
-        return AppearanceOptions.toggleBlur(context);
+    public AppearanceUi.State toggleBlur(Context context) {
+        return AppearanceUi.toggleBlur(context);
     }
 
     private static String truncate(String value, int max) {
@@ -167,5 +179,16 @@ public final class HomeLogic {
             return "null";
         }
         return value.length() <= max ? value : value.substring(0, max) + "…";
+    }
+
+    public static final class ShortcutAction {
+        /** Screen name to switch to, or null to show a message instead. */
+        public final String screenName;
+        public final String message;
+
+        ShortcutAction(String screenName, String message) {
+            this.screenName = screenName;
+            this.message = message;
+        }
     }
 }

@@ -21,7 +21,7 @@ import java.util.List;
 /**
  * Read-only browser for the private app home (index, cache, logs, manifest).
  *
- * <p>Android glue only: lifecycle, ViewBinding and adapter wiring.
+ * <p>Android glue only: lifecycle, ViewBinding, adapter wiring and viewer launch.
  * Browsing rules live in {@link InternalLogic}.
  */
 public class InternalFragment extends Fragment {
@@ -49,11 +49,17 @@ public class InternalFragment extends Fragment {
         return binding.getRoot();
     }
 
+    @Override
+    public void onDestroyView() {
+        super.onDestroyView();
+        binding = null;
+    }
+
     private void wireClicks() {
         adapter.setOnItemClickListener(new FileAdapter.OnItemClickListener() {
             @Override
             public void onItemClick(FileItem item) {
-                if (logic.userTappedEntry(item.path)) {
+                if (logic.onEntryClick(item.path) == InternalLogic.EntryAction.OPEN_FOLDER) {
                     render(logic.currentState());
                 } else {
                     DocumentActivity.open(requireContext(), item.path);
@@ -62,7 +68,7 @@ public class InternalFragment extends Fragment {
 
             @Override
             public void onItemLongClick(FileItem item) {
-                Toast.makeText(getContext(), "Read-only — no actions here", Toast.LENGTH_SHORT).show();
+                Toast.makeText(getContext(), logic.longPressMessage(), Toast.LENGTH_SHORT).show();
             }
         });
 
@@ -74,13 +80,10 @@ public class InternalFragment extends Fragment {
 
         binding.currentPath.setText(state.path);
         binding.btnUp.setEnabled(state.canGoUp);
+        adapter.submitList(toRows(state.entries));
 
-        List<FileItem> rows = toRows(state.entries);
-        adapter.submitList(rows);
-
-        boolean empty = rows.isEmpty();
-        binding.emptyState.setVisibility(empty ? View.VISIBLE : View.GONE);
-        binding.fileList.setVisibility(empty ? View.GONE : View.VISIBLE);
+        binding.emptyState.setVisibility(state.isEmpty ? View.VISIBLE : View.GONE);
+        binding.fileList.setVisibility(state.isEmpty ? View.GONE : View.VISIBLE);
     }
 
     private List<FileItem> toRows(List<InternalLogic.Entry> entries) {
@@ -94,11 +97,5 @@ public class InternalFragment extends Fragment {
                     entry.sizeBytes));
         }
         return rows;
-    }
-
-    @Override
-    public void onDestroyView() {
-        super.onDestroyView();
-        binding = null;
     }
 }
