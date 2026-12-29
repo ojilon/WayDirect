@@ -141,7 +141,9 @@
                 </LinearLayout>
             </ScrollView>
 
-            <!-- 1 · Duplicates utility -->
+            <!-- 1 · Duplicates utility. Outer ScrollView scrolls the flat list
+                 together with header/scan button; long lists are measured in
+                 full, so revisit nested scrolling when deepening native route. -->
             <ScrollView
                 android:layout_width="match_parent"
                 android:layout_height="match_parent"

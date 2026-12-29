@@ -79,6 +79,9 @@ public final class CleanerLogic {
      * Interpret the native reply envelope, then read and parse the result file.
      * Still Java: rawJson handling, file read, JSON parsing, keeper selection
      * and FileItem construction. Only the scan itself is native so far.
+     * Performance: callbacks arrive on the main thread, so reading a large
+     * duplicates.json and building rows here can block scrolling.
+     * TODO: candidate for native/ (reply handling + row building)
      */
     private void handleDuplicatesReply(String rawJson, Listener listener) {
         if ("busy".equals(PathCache.reason(rawJson))) {
@@ -227,7 +230,8 @@ public final class CleanerLogic {
                 rawJson -> handleLargeFilesReply(rawJson, listener));
     }
 
-    /** Same rawJson envelope handling as duplicates; clears the button lock. */
+    /** Same rawJson envelope handling as duplicates; clears the button lock.
+     *  Performance: file read + JSON parse stay on the main thread for now. */
     private void handleLargeFilesReply(String rawJson, Listener listener) {
         largeScanRunning = false;
         if ("busy".equals(PathCache.reason(rawJson))) {

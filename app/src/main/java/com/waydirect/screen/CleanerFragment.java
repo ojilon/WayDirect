@@ -267,6 +267,7 @@ public class CleanerFragment extends Fragment {
             }
         }
 
+        /** CleanerLogic prefixes each duplicate group's keeper row with "KEEP? ". */
         private boolean isGroupStart(int position) {
             if (position <= 0) return false;
             FileItem item = rows.itemAt(position);

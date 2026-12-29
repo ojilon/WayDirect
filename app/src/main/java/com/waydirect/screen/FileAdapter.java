@@ -91,9 +91,10 @@ public class FileAdapter extends RecyclerView.Adapter<FileAdapter.ViewHolder> {
     }
 
     /**
- * Replace the list shown on screen.
- * Runtime: Fragment parses native JSON → List<FileItem> → here → rows redraw.
- */
+     * Replace the list shown on screen (main-thread full redraw via notifyDataSetChanged).
+     * Runtime: CleanerLogic/FilesLogic builds List<FileItem> → here → rows redraw.
+     * Keep onBindViewHolder cheap while duplicate scans stay in Java.
+     */
     public void submitList(List<FileItem> newItems) {
         items.clear();
         if (newItems != null) items.addAll(newItems);
