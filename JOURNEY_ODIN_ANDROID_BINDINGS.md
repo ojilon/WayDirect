@@ -1,6 +1,9 @@
 # Odin Android Bindings — Journey, Findings & Recommendations
 
-**Repo:** `D:\projects\WayDirect` (branch `arena/e58556e6-WayDirect` / `refactor/native-modules`)
+> **Historical journey doc.** Current branch is `refactor/improve_duplicates_route`;
+> see [README.md](README.md) and [native/MODULES.md](native/MODULES.md) for the current tree.
+
+**Repo:** `D:\projects\WayDirect` (branches at the time: `arena/e58556e6-WayDirect` / `refactor/native-modules`)
 **Reference (read-only):** `D:\Dev\Odin` — official Odin compiler + Android bindings
 **Odin compiler version installed:** `dev-2026-11:9a6991685`
 **Project targets:** Odin `dev-2025-10`, Android 10 (API 29), ABI `arm64-v8a` only

@@ -1,6 +1,7 @@
 # Native modular layout (agent guide) — Odin bindings purge, Android 10 target
 
-Branch: `experiment/use_official_odin_android_bindings` (off `main`) · Odin `dev-2026-11` · target Android 10 (API 29).
+Native layout on current branch `refactor/improve_duplicates_route` (originated on `experiment/use_official_odin_android_bindings`) · Odin `dev-2026-11` · target Android 10 (API 29).
+Java-side packages live under `app/src/main/java/com/waydirect/` — see [../docs/APP_MAP.md](../docs/APP_MAP.md).
 
 This tree has **two languages**: C (C11) and **Odin** (`*.odin`). Odin is the primary language; C remains only as thin, bionic-safe FFI behind Odin's `foreign` declarations. **No C++ sources are compiled any longer.**
 

@@ -1,6 +1,11 @@
 # Next Steps — Odin Android Bindings for WayDirect
 
-**Branch:** `experiment/use_official_odin_android_bindings`  
+> **Current branch:** `refactor/improve_duplicates_route` — the notes below are from the
+> Odin bindings adoption branch (`experiment/use_official_odin_android_bindings`).
+> For the current Java package layout and logic-layer architecture, see [README.md](README.md)
+> and [docs/APP_MAP.md](docs/APP_MAP.md).
+
+**Branch (historical):** `experiment/use_official_odin_android_bindings`  
 **Status:** Native build works AND app tested successfully on device via adb  
 **Done:** App builds, installs, launches, and Odin JNI layer works end-to-end  
 **Next:** Remaining C FFI is intentional (bionic-safe walk/index); pure-Odin media metadata later; `odin bundle android` packaging notes
@@ -197,7 +202,7 @@ adb uninstall com.waydirect
 
 **Device:** Transsion phone, arm64-v8a  
 **Package:** `com.waydirect.debug`  
-**Activity:** `com.waydirect.core.MainActivity`
+**Activity:** `com.waydirect.android.MainActivity` (was `com.waydirect.core.MainActivity` on the earlier branch)
 
 Verified:
 - `libwaydirect_engine.so` loads
