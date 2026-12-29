@@ -1,4 +1,11 @@
-# Frontend improvements â€” October 2025 Material 3 pass
+# Frontend improvements — October 2025 Material 3 pass (historical)
+
+> **Current state (branch `refactor/improve_duplicates_route`):** this is the history of the
+> Material 3 pass. Today the app uses `com.waydirect.android.MainActivity`, `screen/` (thin
+> Fragments), `logic/` (screen behaviour) and `util/`; `item_file.xml` is now a **flat**
+> `LinearLayout` row with a 1dp separator (no `MaterialCardView`), and Cleaner tabs, tiles
+> and scan buttons use square corners (`cornerRadius="0dp"`). See [APP_MAP.md](APP_MAP.md)
+> and [XML_UI_GUIDE.md](XML_UI_GUIDE.md) for the current rules.
 
 > **Why** the previous UI felt cramped: every surface was a `MaterialCardView` with `16dp` corners and `1dp` `WayDirect_outline_glass` stroke, so cards read as chunky glass buttons; the bottom bar was a hand-rolled `HorizontalScrollView + MaterialButtonToggleGroup` (because `BottomNavigationView` crashed at 5 items) with `120dp` fixed buttons, left-aligned so position 0 was half off-screen on narrow phones; all nav icons were the same folder vector; quick actions had no icons; empty states were bare text.
 
@@ -73,8 +80,8 @@ Drawables `bg_glass_panel.xml` / `bg_glass_sidebar.xml` / `input_field_box.xml` 
 - `fragment_storage.xml` â€” Ring card and category card `elevation 2dp, stroke 0dp, radius sm`; header `ic_menu_moreâ†’ic_action_more 40dp`; refresh button has `ic_action_refresh` start icon, style `Button` (filled, not glass).
 - `fragment_transfer.xml` â€” Cards in Guide/Transfer/Network tabs `elevation 2dp, stroke 0dp, radius sm`; Transfer tabs keep `MaterialButtonToggleGroup` but with smaller stroke; `Download`/`Upload`/`Test connection` etc. have start icons in code (future: `app:icon="@drawable/ic_action_download"` etc. â€” IDs unchanged so `TransferFragment.java` can add programmatically).
 - `fragment_cleaner.xml` â€” Utility tabs same treatment; cleaner grid cards `elevation 1dp, stroke outline_variant, radius sm`.
-- `item_file.xml` â€” Flat row stays `MaterialCardView` but `radius xs (4dp)`, `elevation 1dp`, no stroke (`transparent, 0dp`); `file_icon` stays per-type tinted in `FileAdapter.java`; spacing `start/spacing_sm` uniform.
-- `item_cleaner_card.xml` â€” `radius sm`, `elevation 1dp`, `stroke outline_variant 1dp` (subtle outlined card, not glass).
+- `item_file.xml` — **Now** a flat `LinearLayout` row with `?attr/selectableItemBackground` and a 1dp bottom separator (the `MaterialCardView` `radius xs / elevation 1dp` described here was replaced in the later flat-list pass).
+- `item_cleaner_card.xml` — **Now** `cardCornerRadius="0dp"`, `cardElevation="0dp"`, `stroke outline_variant 1dp` (flat square tile).
 
 ---
 
@@ -122,7 +129,7 @@ Usage:
 
 ## 5. What we did NOT change (and why)
 
-- **No Behaviour change** â€” `HomeFragment`, `FilesFragment`, `StorageFragment`, `TransferFragment`, `CleanerFragment` method names/signatures unchanged; only XML attributes and new `menu_bottom_nav.xml`. `MainActivity.navigateTo(int)` still works (now `setSelectedItemId`).
+- **No Behaviour change** â€” `HomeFragment`, `FilesFragment`, `StorageFragment`, `TransferFragment`, `CleanerFragment` method names/signatures unchanged; only XML attributes and new `menu_bottom_nav.xml`. `MainActivity.switchToScreen(String)` selects the bottom-nav item (today via `addOnButtonCheckedListener`).
 - **No string keys renamed** â€” `strings.xml` kept `nav_home` etc.; new icons reuse existing titles.
 - **No dark/light inversion** â€” `values/` still dark default, `values-night/` light (project convention). Both now share identical token names so a single layout works.
 - **No `ConstraintLayout` churn** â€” `fragment_home` etc. stay `LinearLayout` where they were; we only adjusted tokens. `ConstraintLayout` is better for deep nesting but would enlarge this diff.
@@ -179,7 +186,7 @@ app/src/main/res/layout/fragment_storage.xml refresh icon, header icon
 app/src/main/res/layout/item_file.xml       radius xs, 1dp elevation
 app/src/main/res/layout/item_cleaner_card.xml
 app/src/main/res/layout/fragment_transfer.xml (via sed: card elevations)
-app/src/main/java/.../core/MainActivity.java setOnItemSelectedListener, no scroll
+app/src/main/java/com/waydirect/android/MainActivity.java (today: addOnButtonCheckedListener + switchToScreen)
 ```
 
 To review: `git diff --stat HEAD -- app/src/main/res` shows ~12 files, all XML attribute changes plus one new menu.

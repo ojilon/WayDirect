@@ -18,8 +18,7 @@ To use a custom PNG later: put `ic_launcher.png` under `mipmap-hdpi` / `mipmap-x
 
 ## Navigation & lists
 
-Bottom bar is a scrollable toggle group (max-5 `BottomNavigationView` limit);
-icons are shared with tabs and cards:
+Bottom bar is a `NavigationBarView` with 6 destinations (`activity_main.xml`, `menu_bottom_nav.xml`) — no scrollable toggle group; icons are shared with tabs and cards:
 
 | Drawable | Used for |
 |----------|----------|

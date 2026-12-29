@@ -5,6 +5,13 @@ shipping order follows value ÷ risk. The first two (Duplicates, Large files)
 already exist — everything below is a future card. Check a box when its card
 ships.
 
+**Current implementation:** `screen/CleanerFragment.java` is thin Android glue;
+`logic/CleanerLogic.java` owns the duplicates/large-files flow, status text and
+card states. The duplicates route is documented for future native migration
+(`// TODO: candidate for native/` around `NativeEngine.findDuplicatesAsync` and
+the rawJson/parsing callbacks). Delete actions move files to holding under
+`<app root>/trash` (30-day retention) via `FileMutator.moveToTrash` and rescan.
+
 ## How a card is built (repeat per utility)
 
 1. Native function computes into a result file (bridge file-backed pattern).
@@ -36,7 +43,7 @@ ships.
 ## Medium (new native work, still safe)
 
 - [ ] **Empty folders** — recursive walk collecting zero-entry dirs.
-  Delete only with preview + exclusion of app dirs (reuse `safety.hpp`).
+  Delete only with preview + exclusion of app dirs (safety rules live on the native side).
 - [ ] **Screenshot sweep** — `DCIM/Screenshots` older than N days, grouped
   by month with thumbnails. Needs MediaStore thumbnails on the Java side.
 - [ ] **Per-app cache totals** — `PackageManager` + `StorageStatsManager`
@@ -47,8 +54,8 @@ ships.
 
 ## Later (needs design first — do NOT card these yet)
 
-- **Trash / safe-delete staging** — move-to-trash instead of delete, with
-  restore + auto-expire. Touches the safety model; needs its own design doc.
+- **Trash restore + auto-expire UI** — basic move-to-holding (30 days) is already
+  implemented; restore and expiry screens still need their own design doc.
 - **Duplicate photos (perceptual)** — same name/size differs from same
   *pixels*. Needs a hashing pass (native) and careful UX around false
   positives. The current byte-exact finder stays untouched.

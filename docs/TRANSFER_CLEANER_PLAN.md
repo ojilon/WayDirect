@@ -1,4 +1,9 @@
-# Transfer + Cleaner rework (step by step)
+# Transfer + Cleaner rework (step by step — historical plan)
+
+> **Current state (branch `refactor/improve_duplicates_route`):** all items below shipped;
+> D1 is now fully flat (`item_file.xml` is a `LinearLayout` with 1dp separators) and
+> Cleaner rows also have a visual gap between duplicate groups. Screen flow now lives in
+> `logic/*Logic.java` while `screen/*Fragment.java` is thin glue — see [APP_MAP.md](APP_MAP.md).
 
 Follows `docs/BRIDGE_PLAN.md` (file-backed bridge) â€” this file plans the UI
 and feature side. Order below is build order: Cleaner + Transfer first,
@@ -24,7 +29,7 @@ tap-through. Check boxes only after the device confirms.
 - [x] **C1 Â· Return where you left.** `FilesFragment.currentPath` resets to (done: `currentPath` lives in `BrowseSession`, Up button beside the path bar)
 ## D â€” Theme, rows, icons
 
-- [x] **D1 Â· Flatten file/folder rows.** (done: 4dp radius_xs, stroke removed, spacing+surface separation)
+- [x] **D1 · Flatten file/folder rows.** (done: flat `LinearLayout` row, no card/elevation, 1dp separator, ≥56dp touch target)
 
 - [ ] **D2 Â· Real file-type icons.** Extend `FileAdapter.iconFor` (already
   extension-mapped) with new glyphs. Asset rules for anything downloaded:
