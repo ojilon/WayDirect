@@ -11,6 +11,7 @@ import androidx.core.view.GravityCompat;
 import androidx.fragment.app.Fragment;
 
 import com.waydirect.databinding.FragmentStorageBinding;
+import com.waydirect.logic.AppearanceUi;
 import com.waydirect.logic.GlassBlur;
 import com.waydirect.logic.StorageLogic;
 import com.waydirect.logic.UiChrome;
@@ -19,7 +20,7 @@ import com.waydirect.logic.UiChrome;
  * Storage tab — usage summary, free space, category sizes, ring chart.
  *
  * <p>Android glue only: lifecycle, ViewBinding and rendering of
- * {@link StorageLogic.StorageView}.
+ * {@link StorageLogic.StorageView} and {@link AppearanceUi.State}.
  */
 public class StorageFragment extends Fragment {
 
@@ -36,6 +37,12 @@ public class StorageFragment extends Fragment {
         return binding.getRoot();
     }
 
+    @Override
+    public void onDestroyView() {
+        super.onDestroyView();
+        binding = null;
+    }
+
     private void setupButtons() {
         binding.btnRefreshStorage.setOnClickListener(v -> loadStats(true));
     }
@@ -43,21 +50,19 @@ public class StorageFragment extends Fragment {
     private void loadStats(boolean force) {
         logic.loadStats(requireContext(), force, new StorageLogic.Listener() {
             @Override
-            public void onLoading() {
-                if (binding != null) {
-                    binding.storageSummary.setText("Calculating…");
-                }
+            public void onLoading(String statusText) {
+                if (binding != null) binding.storageSummary.setText(statusText);
             }
 
             @Override
             public void onResult(StorageLogic.StorageView view) {
-                if (binding == null) return;
                 render(view);
             }
         });
     }
 
     private void render(StorageLogic.StorageView view) {
+        if (binding == null) return;
         binding.storageSummary.setText(view.summary);
         binding.storageFree.setText(view.free);
         if (!view.ok) return;
@@ -84,42 +89,27 @@ public class StorageFragment extends Fragment {
     private void setupSidebar() {
         binding.btnOpenStorageDrawer.setOnClickListener(v ->
                 binding.storageDrawerLayout.openDrawer(GravityCompat.END));
+        binding.storageOptionsSidebar.sidebarTitle.setText(logic.sidebarTitle());
+        applyAppearance(logic.initialAppearance(requireContext()));
 
-        View panel = binding.storageOptionsSidebar.getRoot();
-        binding.storageOptionsSidebar.sidebarTitle.setText("Storage options");
-        refreshAppearanceLabels();
-        GlassBlur.applyFromPrefs(panel, requireContext());
-
-        binding.storageOptionsSidebar.btnTheme.setOnClickListener(v -> {
-            String label = logic.cycleTheme(requireContext());
-            refreshAppearanceLabels();
-            if (getActivity() != null) UiChrome.apply(getActivity());
-            Toast.makeText(getContext(), "Theme: " + label, Toast.LENGTH_SHORT).show();
-        });
-
-        binding.storageOptionsSidebar.btnBlur.setOnClickListener(v -> {
-            String message = logic.toggleBlur(requireContext());
-            if (message == null) {
-                Toast.makeText(getContext(), "Blur needs Android 12+", Toast.LENGTH_SHORT).show();
-                return;
-            }
-            GlassBlur.applyFromPrefs(panel, requireContext());
-            refreshAppearanceLabels();
-            Toast.makeText(getContext(), message, Toast.LENGTH_SHORT).show();
-        });
+        binding.storageOptionsSidebar.btnTheme.setOnClickListener(v ->
+                applyAppearance(logic.cycleTheme(requireContext())));
+        binding.storageOptionsSidebar.btnBlur.setOnClickListener(v ->
+                applyAppearance(logic.toggleBlur(requireContext())));
     }
 
-    private void refreshAppearanceLabels() {
+    private void applyAppearance(AppearanceUi.State state) {
         if (binding == null) return;
-        binding.storageOptionsSidebar.themeLabel.setText(logic.themeLabel(requireContext()));
-        binding.storageOptionsSidebar.btnTheme.setText(logic.themeButtonText(requireContext()));
-        binding.storageOptionsSidebar.blurLabel.setText(logic.blurLabel(requireContext()));
-        binding.storageOptionsSidebar.btnBlur.setText(logic.blurButtonText());
-    }
-
-    @Override
-    public void onDestroyView() {
-        super.onDestroyView();
-        binding = null;
+        binding.storageOptionsSidebar.themeLabel.setText(state.themeLabel);
+        binding.storageOptionsSidebar.btnTheme.setText(state.themeButtonText);
+        binding.storageOptionsSidebar.blurLabel.setText(state.blurLabel);
+        binding.storageOptionsSidebar.btnBlur.setText(state.blurButtonText);
+        if (state.themeChanged && getActivity() != null) UiChrome.apply(getActivity());
+        if (state.blurApplied) {
+            GlassBlur.applyFromPrefs(binding.storageOptionsSidebar.getRoot(), requireContext());
+        }
+        if (state.toastMessage != null && getContext() != null) {
+            Toast.makeText(getContext(), state.toastMessage, Toast.LENGTH_SHORT).show();
+        }
     }
 }

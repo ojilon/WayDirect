@@ -20,7 +20,7 @@ public final class StorageLogic {
     private static final String ROUTE = "storage";
 
     public interface Listener {
-        void onLoading();
+        void onLoading(String statusText);
         void onResult(StorageView view);
     }
 
@@ -75,7 +75,7 @@ public final class StorageLogic {
 
     /** Request a snapshot and deliver the parsed result on the main thread. */
     public void loadStats(Context context, boolean force, Listener listener) {
-        listener.onLoading();
+        listener.onLoading("Calculating…");
         RouteLogger.step(context, ROUTE, "ui_loadStats", "force=" + force);
         Stats.requestSnapshot(context, force, rawJson -> {
             StorageView view = parseStats(context, rawJson);
@@ -151,29 +151,20 @@ public final class StorageLogic {
         return "";
     }
 
-    public String themeLabel(Context context) {
-        return AppearanceOptions.themeLabel(context);
+    public String sidebarTitle() {
+        return "Storage options";
     }
 
-    public String themeButtonText(Context context) {
-        return AppearanceOptions.themeButtonText(context);
+    public AppearanceUi.State initialAppearance(Context context) {
+        return AppearanceUi.initial(context);
     }
 
-    public String cycleTheme(Context context) {
-        return AppearanceOptions.cycleTheme(context);
+    public AppearanceUi.State cycleTheme(Context context) {
+        return AppearanceUi.cycleTheme(context);
     }
 
-    public String blurLabel(Context context) {
-        return AppearanceOptions.blurLabel(context);
-    }
-
-    public String blurButtonText() {
-        return AppearanceOptions.blurButtonText();
-    }
-
-    /** Toggle blur and return the toast message; returns null if unsupported. */
-    public String toggleBlur(Context context) {
-        return AppearanceOptions.toggleBlur(context);
+    public AppearanceUi.State toggleBlur(Context context) {
+        return AppearanceUi.toggleBlur(context);
     }
 
     private static String truncate(String value, int max) {
