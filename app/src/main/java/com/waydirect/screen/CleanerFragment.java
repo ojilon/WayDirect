@@ -39,6 +39,7 @@ public class CleanerFragment extends Fragment {
     private CleanerLogic logic;
     private CleanerLogic.Listener logicListener;
 
+    // Start here: wire views, then kick off both scans; CleanerLogic owns the flow.
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle saved) {
         binding = FragmentCleanerBinding.inflate(inflater, container, false);
@@ -68,6 +69,7 @@ public class CleanerFragment extends Fragment {
     // Logic listener
     // -------------------------------------------------------------------------
 
+    /** Receives duplicates/large view-state updates and forwards them to renderScan. */
     private CleanerLogic.Listener createLogicListener() {
         return new CleanerLogic.Listener() {
             @Override
@@ -203,6 +205,7 @@ public class CleanerFragment extends Fragment {
         else if (target == CleanerLogic.ScanTarget.LARGE) scanLargeFiles();
     }
 
+    /** Pure rendering: toast, list/empty visibility, scan button and card status. */
     private void renderScan(CleanerLogic.ScanResult result, FileAdapter list, TextView empty) {
         if (binding == null) return;
         toast(result.message);

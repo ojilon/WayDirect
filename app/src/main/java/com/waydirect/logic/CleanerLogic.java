@@ -47,6 +47,12 @@ public final class CleanerLogic {
     // Duplicate scan
     // -------------------------------------------------------------------------
 
+    /**
+     * Duplicates route, step by step:
+     * 1) resolve the module output path, 2) show "Scanning…",
+     * 3) ask native to scan/hash storage into that file,
+     * 4) handle the rawJson reply and build the row list.
+     */
     public void scanDuplicates(Context context, Listener listener) {
         RouteLogger.step(context, ROUTE, "scan_duplicates", ROOT);
         String dir = PathRegistry.moduleDir(context, "cleaner");
@@ -59,32 +65,50 @@ public final class CleanerLogic {
         PathCache.remember(DUPLICATES_JOB, out);
         listener.onDuplicatesUpdate(scanningUpdate("Scanning…"));
 
-        // TODO: candidate for native/ (scan itself already runs natively)
-        NativeEngine.findDuplicatesAsync(ROOT, out, rawJson -> {
-            if ("busy".equals(PathCache.reason(rawJson))) {
-                deliver(() -> listener.onDuplicatesUpdate(
-                        statusUpdate(null, null, "Scan already running", false)));
-                return;
-            }
-            String content = PathCache.readFile(PathCache.envelopePath(rawJson));
-            if (content == null) {
-                deliver(() -> listener.onDuplicatesUpdate(
-                        statusUpdate(null, "Scan failed", null, false)));
-                return;
-            }
-            ScanResult result = parseDuplicatesContent(content);
-            deliver(() -> listener.onDuplicatesUpdate(result));
-        });
+        // NATIVE: findDuplicatesAsync does the heavy walk + hashing in native/
+        //         and writes duplicate_groups / related_groups to `out`.
+        // JAVA:   PathCache tracks `out`, and handleDuplicatesReply reads/parses
+        //         the result and builds the FileItem rows below.
+        // TODO: candidate for native/ (rawJson callback, envelope/busy handling,
+        //       duplicate-group parsing + keeper selection and row formatting)
+        NativeEngine.findDuplicatesAsync(ROOT, out,
+                rawJson -> handleDuplicatesReply(rawJson, listener));
     }
 
-    private ScanResult parseDuplicatesContent(String content) {
+    /**
+     * Interpret the native reply envelope, then read and parse the result file.
+     * Still Java: rawJson handling, file read, JSON parsing, keeper selection
+     * and FileItem construction. Only the scan itself is native so far.
+     */
+    private void handleDuplicatesReply(String rawJson, Listener listener) {
+        if ("busy".equals(PathCache.reason(rawJson))) {
+            deliver(() -> listener.onDuplicatesUpdate(
+                    statusUpdate(null, null, "Scan already running", false)));
+            return;
+        }
+        String content = PathCache.readFile(PathCache.envelopePath(rawJson));
+        if (content == null) {
+            deliver(() -> listener.onDuplicatesUpdate(
+                    statusUpdate(null, "Scan failed", null, false)));
+            return;
+        }
+        ScanResult result = buildDuplicatesResult(content);
+        deliver(() -> listener.onDuplicatesUpdate(result));
+    }
+
+    /**
+     * Parse native JSON → exact duplicate groups (with keeper suggestion) →
+     * related review-only groups → FileItem rows, empty text and card status.
+     * All of this still runs on the main thread in Java.
+     */
+    private ScanResult buildDuplicatesResult(String content) {
         groups.clear();
         List<FileItem> rows = new ArrayList<>();
         String message = null;
 
         try {
             JSONObject root = new JSONObject(content);
-            appendDuplicateGroups(root.optJSONArray("duplicate_groups"), rows);
+            appendExactDuplicateGroups(root.optJSONArray("duplicate_groups"), rows);
             appendRelatedGroups(root.optJSONArray("related_groups"), rows);
         } catch (JSONException e) {
             message = "Failed to parse duplicates";
@@ -94,12 +118,13 @@ public final class CleanerLogic {
         return finishedUpdate(rows, emptyText, message);
     }
 
-    private void appendDuplicateGroups(JSONArray dupGroups, List<FileItem> rows) {
+    /** Exact copies: suggest one keeper, label each row and build FileItems. */
+    private void appendExactDuplicateGroups(JSONArray dupGroups, List<FileItem> rows) {
         if (dupGroups == null) return;
         for (int g = 0; g < dupGroups.length(); g++) {
             JSONArray group = dupGroups.optJSONArray(g);
             if (group == null) continue;
-            List<DuplicateEntry> entries = parseDuplicateGroup(group);
+            List<DuplicateEntry> entries = parseExactDuplicateGroup(group);
             if (entries.size() < 2) continue;
 
             groups.add(entries);
@@ -120,7 +145,7 @@ public final class CleanerLogic {
         }
     }
 
-    /** Related files: same normalized name, different versions — review only. */
+    /** Related (same normalized name, different versions): review-only rows, no keeper. */
     private void appendRelatedGroups(JSONArray related, List<FileItem> rows) {
         if (related == null) return;
         for (int g = 0; g < related.length(); g++) {
@@ -151,7 +176,8 @@ public final class CleanerLogic {
         }
     }
 
-    private static List<DuplicateEntry> parseDuplicateGroup(JSONArray group) {
+    /** Read one exact-duplicate group (new object shape or legacy bare paths). */
+    private static List<DuplicateEntry> parseExactDuplicateGroup(JSONArray group) {
         List<DuplicateEntry> entries = new ArrayList<>();
         for (int i = 0; i < group.length(); i++) {
             Object raw = group.opt(i);
@@ -177,6 +203,10 @@ public final class CleanerLogic {
     // Large-file scan
     // -------------------------------------------------------------------------
 
+    /**
+     * Large-files route mirrors duplicates: resolve output path, show loading,
+     * let native walk storage, then handle the reply and build FileItem rows.
+     */
     public void scanLargeFiles(Context context, Listener listener) {
         RouteLogger.step(context, ROUTE, "scan_large", ROOT);
         String dir = PathRegistry.moduleDir(context, "cleaner");
@@ -190,28 +220,33 @@ public final class CleanerLogic {
         largeScanRunning = true;
         listener.onLargeUpdate(scanningUpdate("Scanning…"));
 
-        // TODO: candidate for native/ (scan itself already runs natively)
-        NativeEngine.findLargeFilesAsync(ROOT, LARGE_MIN_BYTES, 50, out, rawJson -> {
-            if ("busy".equals(PathCache.reason(rawJson))) {
-                largeScanRunning = false;
-                deliver(() -> listener.onLargeUpdate(
-                        statusUpdate(null, null, "Scan already running", true)));
-                return;
-            }
-            String content = PathCache.readFile(PathCache.envelopePath(rawJson));
-            if (content == null) {
-                largeScanRunning = false;
-                deliver(() -> listener.onLargeUpdate(
-                        statusUpdate(null, "Scan failed", null, true)));
-                return;
-            }
-            ScanResult result = parseLargeFilesContent(content);
-            largeScanRunning = false;
-            deliver(() -> listener.onLargeUpdate(result));
-        });
+        // NATIVE: findLargeFilesAsync scans storage and writes `out`.
+        // JAVA:   reply envelope, file read and row formatting stay here for now.
+        // TODO: candidate for native/ (rawJson callback + parsing can move closer to native)
+        NativeEngine.findLargeFilesAsync(ROOT, LARGE_MIN_BYTES, 50, out,
+                rawJson -> handleLargeFilesReply(rawJson, listener));
     }
 
-    private ScanResult parseLargeFilesContent(String content) {
+    /** Same rawJson envelope handling as duplicates; clears the button lock. */
+    private void handleLargeFilesReply(String rawJson, Listener listener) {
+        largeScanRunning = false;
+        if ("busy".equals(PathCache.reason(rawJson))) {
+            deliver(() -> listener.onLargeUpdate(
+                    statusUpdate(null, null, "Scan already running", true)));
+            return;
+        }
+        String content = PathCache.readFile(PathCache.envelopePath(rawJson));
+        if (content == null) {
+            deliver(() -> listener.onLargeUpdate(
+                    statusUpdate(null, "Scan failed", null, true)));
+            return;
+        }
+        ScanResult result = buildLargeFilesResult(content);
+        deliver(() -> listener.onLargeUpdate(result));
+    }
+
+    /** Parse the "files" array into FileItem rows, empty text and card status. */
+    private ScanResult buildLargeFilesResult(String content) {
         List<FileItem> rows = new ArrayList<>();
         String message = null;
         try {
@@ -259,6 +294,7 @@ public final class CleanerLogic {
                 ScanTarget.DUPLICATES);
     }
 
+    /** Move one file to holding, invalidate cached stats and report which scan to re-run. */
     public TrashResult moveToTrash(Context context, FileItem item, ScanTarget rescan) {
         String trashRoot = PathRegistry.root(context) + "/trash";
         FileMutator.Result result = FileMutator.moveToTrash(item.path, trashRoot);
