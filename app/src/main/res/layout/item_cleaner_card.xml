@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 
-<!-- Square utility card for the Cleaner grid. Height derives from the column
-     width via the 1:1 ratio, so cards stay square on any screen. -->
+<!-- Flat square utility tile for the Cleaner grid: straight edges, no elevation.
+     Height derives from the column width via the 1:1 ratio, so tiles stay square. -->
 
 <androidx.constraintlayout.widget.ConstraintLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
@@ -19,8 +19,8 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:cardBackgroundColor="@color/waydirect_surface"
-        app:cardCornerRadius="@dimen/radius_sm"
-        app:cardElevation="1dp"
+        app:cardCornerRadius="0dp"
+        app:cardElevation="0dp"
         app:strokeColor="@color/waydirect_outline_variant"
         app:strokeWidth="1dp">
 

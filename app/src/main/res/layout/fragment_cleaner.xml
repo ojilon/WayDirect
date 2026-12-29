@@ -54,8 +54,8 @@
                 app:tint="@color/waydirect_text_primary" />
         </LinearLayout>
 
-        <!-- Sideways utility tabs. New utilities add one button here plus one
-             flipper child — nothing existing moves. -->
+        <!-- Sideways utility tabs: flat straight edges + a thin bottom rule.
+             New utilities add one button here plus one flipper child. -->
         <HorizontalScrollView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -72,28 +72,39 @@
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/tab_utilities"
-                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    style="@style/Widget.WayDirect.Button.Outlined"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:minHeight="@dimen/button_min_height"
+                    app:cornerRadius="0dp"
                     android:text="@string/tab_utilities" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/tab_duplicates"
-                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    style="@style/Widget.WayDirect.Button.Outlined"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:minHeight="@dimen/button_min_height"
+                    app:cornerRadius="0dp"
                     android:text="@string/tab_duplicates" />
 
                 <com.google.android.material.button.MaterialButton
                     android:id="@+id/tab_large"
-                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    style="@style/Widget.WayDirect.Button.Outlined"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:minHeight="@dimen/button_min_height"
+                    app:cornerRadius="0dp"
                     android:text="@string/tab_large" />
 
             </com.google.android.material.button.MaterialButtonToggleGroup>
 
         </HorizontalScrollView>
+
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="@dimen/divider_thickness"
+            android:background="@color/waydirect_outline_variant" />
 
         <ViewFlipper
             android:id="@+id/cleaner_flipper"
@@ -158,6 +169,8 @@
                         android:textColor="@color/waydirect_text_secondary"
                         android:textSize="13sp" />
 
+                    <!-- Flat duplicate rows (item_file.xml); a small gap marks
+                         the start of each new duplicate group. -->
                     <androidx.recyclerview.widget.RecyclerView
                         android:id="@+id/duplicates_list"
                         android:layout_width="match_parent"
@@ -176,11 +189,12 @@
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btn_scan_duplicates"
-                        style="@style/Widget.WayDirect.GlassButton"
+                        style="@style/Widget.WayDirect.Button"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:minHeight="@dimen/button_min_height"
                         android:layout_marginTop="@dimen/spacing_lg"
+                        app:cornerRadius="0dp"
                         android:text="@string/btn_scan_duplicates" />
 
                 </LinearLayout>
@@ -214,6 +228,7 @@
                         android:textColor="@color/waydirect_text_secondary"
                         android:textSize="13sp" />
 
+                    <!-- Same flat rows and thin separators as duplicates. -->
                     <androidx.recyclerview.widget.RecyclerView
                         android:id="@+id/large_files_list"
                         android:layout_width="match_parent"
@@ -232,11 +247,12 @@
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btn_scan_large"
-                        style="@style/Widget.WayDirect.GlassButton.Outlined"
+                        style="@style/Widget.WayDirect.Button.Outlined"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:minHeight="@dimen/button_min_height"
                         android:layout_marginTop="@dimen/spacing_sm"
+                        app:cornerRadius="0dp"
                         android:text="@string/btn_scan_large" />
 
                 </LinearLayout>

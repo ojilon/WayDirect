@@ -100,6 +100,11 @@ public class FileAdapter extends RecyclerView.Adapter<FileAdapter.ViewHolder> {
         notifyDataSetChanged();
     }
 
+    /** Row at position, or null when out of range (used for group dividers). */
+    public FileItem itemAt(int position) {
+        return position >= 0 && position < items.size() ? items.get(position) : null;
+    }
+
     @NonNull
     @Override
     public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {

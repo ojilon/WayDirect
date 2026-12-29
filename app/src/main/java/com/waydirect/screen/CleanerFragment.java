@@ -1,5 +1,9 @@
 package com.waydirect.screen;
 
+import android.content.Context;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Rect;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -9,12 +13,14 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AlertDialog;
+import androidx.core.content.ContextCompat;
 import androidx.core.view.GravityCompat;
 import androidx.fragment.app.Fragment;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.waydirect.R;
 import com.waydirect.databinding.FragmentCleanerBinding;
 import com.waydirect.logic.AppearanceUi;
 import com.waydirect.logic.CleanerLogic;
@@ -99,6 +105,8 @@ public class CleanerFragment extends Fragment {
     private void setupLists() {
         adapter = createFileAdapter(CleanerLogic.ScanTarget.DUPLICATES);
         setupList(binding.duplicatesList, adapter);
+        binding.duplicatesList.addItemDecoration(
+                new DuplicateGroupDecoration(adapter, requireContext()));
 
         largeAdapter = createFileAdapter(CleanerLogic.ScanTarget.LARGE);
         setupList(binding.largeFilesList, largeAdapter);
@@ -225,5 +233,44 @@ public class CleanerFragment extends Fragment {
     private void toast(String message) {
         if (message == null || getContext() == null) return;
         Toast.makeText(getContext(), message, Toast.LENGTH_SHORT).show();
+    }
+
+    /** Small gap + thin rule before each new duplicate group (its "KEEP?" row). */
+    private static final class DuplicateGroupDecoration extends RecyclerView.ItemDecoration {
+        private final FileAdapter rows;
+        private final int gapPx;
+        private final Paint divider = new Paint();
+
+        DuplicateGroupDecoration(FileAdapter rows, Context context) {
+            this.rows = rows;
+            gapPx = context.getResources().getDimensionPixelSize(R.dimen.spacing_md);
+            divider.setColor(ContextCompat.getColor(context, R.color.waydirect_outline_variant));
+            divider.setStrokeWidth(
+                    context.getResources().getDimensionPixelSize(R.dimen.divider_thickness));
+        }
+
+        @Override
+        public void getItemOffsets(@NonNull Rect outRect, @NonNull View view,
+                                   @NonNull RecyclerView parent, @NonNull RecyclerView.State state) {
+            outRect.top = isGroupStart(parent.getChildAdapterPosition(view)) ? gapPx : 0;
+        }
+
+        @Override
+        public void onDraw(@NonNull Canvas canvas, @NonNull RecyclerView parent,
+                           @NonNull RecyclerView.State state) {
+            for (int i = 0; i < parent.getChildCount(); i++) {
+                View child = parent.getChildAt(i);
+                if (!isGroupStart(parent.getChildAdapterPosition(child))) continue;
+                float y = child.getTop() - gapPx + divider.getStrokeWidth();
+                canvas.drawLine(parent.getPaddingLeft(), y,
+                        parent.getWidth() - parent.getPaddingRight(), y, divider);
+            }
+        }
+
+        private boolean isGroupStart(int position) {
+            if (position <= 0) return false;
+            FileItem item = rows.itemAt(position);
+            return item != null && item.details.startsWith("KEEP? ");
+        }
     }
 }

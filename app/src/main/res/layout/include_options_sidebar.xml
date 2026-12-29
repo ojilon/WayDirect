@@ -1,7 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Shared appearance controls for Home / Storage (and pattern for others). -->
+<!-- Shared appearance controls for Home / Storage / Cleaner: flat buttons and
+     thin separators, no rounded pill shapes. -->
 <LinearLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/options_sidebar_root"
     android:layout_width="280dp"
     android:layout_height="match_parent"
@@ -30,38 +32,55 @@
         android:textColor="@color/waydirect_text_secondary"
         android:textSize="12sp" />
 
+    <!-- Thin rule before the appearance section. -->
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/divider_thickness"
+        android:layout_marginTop="@dimen/spacing_md"
+        android:background="@color/waydirect_outline_variant" />
+
     <TextView
         android:id="@+id/theme_label"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/spacing_lg"
+        android:layout_marginTop="@dimen/spacing_md"
         android:text="@string/theme_label"
         android:textColor="@color/waydirect_text_primary"
         android:textSize="13sp" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btn_theme"
-        style="@style/Widget.WayDirect.GlassButton.Outlined"
+        style="@style/Widget.WayDirect.Button.Outlined"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/spacing_sm"
+        android:minHeight="@dimen/button_min_height"
+        app:cornerRadius="0dp"
         android:text="@string/btn_theme_2" />
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/divider_thickness"
+        android:layout_marginTop="@dimen/spacing_md"
+        android:background="@color/waydirect_outline_variant" />
 
     <TextView
         android:id="@+id/blur_label"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="@dimen/spacing_lg"
+        android:layout_marginTop="@dimen/spacing_md"
         android:text="@string/blur_label"
         android:textColor="@color/waydirect_text_primary"
         android:textSize="13sp" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/btn_blur"
-        style="@style/Widget.WayDirect.GlassButton.Outlined"
+        style="@style/Widget.WayDirect.Button.Outlined"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginTop="@dimen/spacing_sm"
+        android:minHeight="@dimen/button_min_height"
+        app:cornerRadius="0dp"
         android:text="@string/btn_blur" />
 
     <TextView
