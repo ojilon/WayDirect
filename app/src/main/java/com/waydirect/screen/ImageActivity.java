@@ -12,17 +12,15 @@ import androidx.appcompat.app.AppCompatActivity;
 
 import com.waydirect.databinding.ActivityImageBinding;
 import com.waydirect.logic.FileNames;
-import com.waydirect.logic.ImageSampling;
+import com.waydirect.logic.MediaLogic;
 
 /**
- * Full-window image viewer.
- * Java loads a downsampled bitmap for now.
- * Later: optional C++ decode path via native/third_party libraries.
+ * Full-window image viewer — Android bitmap decoding + binding only.
+ * Helper text and downsample calculation live in {@link MediaLogic}.
  */
 public class ImageActivity extends AppCompatActivity {
 
     public static final String EXTRA_FILE_PATH = "file_path";
-    private static final int MAX_SIDE = 2048;
 
     private ActivityImageBinding binding;
 
@@ -40,7 +38,7 @@ public class ImageActivity extends AppCompatActivity {
 
         String path = getIntent().getStringExtra(EXTRA_FILE_PATH);
         if (path == null || path.isEmpty()) {
-            Toast.makeText(this, "No image path", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, MediaLogic.missingImagePathToast(), Toast.LENGTH_SHORT).show();
             finish();
             return;
         }
@@ -48,30 +46,25 @@ public class ImageActivity extends AppCompatActivity {
         binding.toolbar.setNavigationOnClickListener(v -> finish());
         binding.btnClose.setOnClickListener(v -> finish());
         binding.imagePath.setText(path);
-
         binding.toolbar.setTitle(FileNames.of(path));
 
         loadImage(path);
     }
 
     private void loadImage(String path) {
-        // Downsample large images to avoid OOM
         BitmapFactory.Options bounds = new BitmapFactory.Options();
         bounds.inJustDecodeBounds = true;
         BitmapFactory.decodeFile(path, bounds);
 
-        // TODO: candidate for native/ (image decode + downsample could move to a C++ decoder)
-        int sample = ImageSampling.sampleSize(bounds.outWidth, bounds.outHeight, MAX_SIDE);
-
         BitmapFactory.Options opts = new BitmapFactory.Options();
-        opts.inSampleSize = sample;
-        Bitmap bmp = BitmapFactory.decodeFile(path, opts);
+        opts.inSampleSize = MediaLogic.imageSampleSize(bounds.outWidth, bounds.outHeight);
+        Bitmap bitmap = BitmapFactory.decodeFile(path, opts);
 
-        if (bmp != null) {
-            binding.imageView.setImageBitmap(bmp);
+        if (bitmap != null) {
+            binding.imageView.setImageBitmap(bitmap);
             binding.placeholder.setVisibility(View.GONE);
         } else {
-            binding.placeholder.setText("Could not load image\n" + path);
+            binding.placeholder.setText(MediaLogic.imageLoadError(path));
         }
     }
 
@@ -81,4 +74,3 @@ public class ImageActivity extends AppCompatActivity {
         binding = null;
     }
 }
-

@@ -8,27 +8,20 @@ import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 
-import com.waydirect.bridge.NativeEngine;
 import com.waydirect.databinding.ActivityDocumentBinding;
 import com.waydirect.logic.PreviewLogic;
 
 /**
  * Full-window document viewer (read-only).
  *
- * <p>How to launch from FilesFragment (or anywhere):
- * <pre>DocumentActivity.open(context, fullFilePath);</pre>
- *
- * <p>Text-like files are read through the native preview action (capped,
- * binary refused). {@link PreviewLogic} formats the reply; this screen only
- * displays it. Rich rendering via third_party engines remains a later step.
+ * <p>Launch: {@code DocumentActivity.open(context, fullFilePath);}
+ * All read flow, parsing and status text live in {@link PreviewLogic}.
  */
 public class DocumentActivity extends AppCompatActivity {
 
     public static final String EXTRA_FILE_PATH = "file_path";
-    private static final int MAX_PREVIEW_BYTES = 64 * 1024;
 
     private ActivityDocumentBinding binding;
-    private String filePath;
 
     /** Convenience launcher */
     public static void open(Context context, String filePath) {
@@ -44,35 +37,22 @@ public class DocumentActivity extends AppCompatActivity {
         binding = ActivityDocumentBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
-        filePath = getIntent().getStringExtra(EXTRA_FILE_PATH);
+        String filePath = getIntent().getStringExtra(EXTRA_FILE_PATH);
         if (filePath == null || filePath.isEmpty()) {
-            Toast.makeText(this, "No file path provided", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, PreviewLogic.missingDocumentPathToast(), Toast.LENGTH_SHORT).show();
             finish();
             return;
         }
 
-        setupToolbar();
-        showFileInfo();
-        loadPreview();
-    }
-
-    private void setupToolbar() {
         binding.toolbar.setNavigationOnClickListener(v -> finish());
         binding.btnClose.setOnClickListener(v -> finish());
         binding.toolbar.setTitle(PreviewLogic.fileName(filePath));
-    }
-
-    private void showFileInfo() {
         binding.docPath.setText(filePath);
-    }
-
-    /** Read-only preview through WayDirect_preview (action 19). No writes, ever. */
-    private void loadPreview() {
         binding.placeholder.setMovementMethod(new ScrollingMovementMethod());
-        binding.placeholder.setText("Reading…");
-        NativeEngine.readTextFileAsync(filePath, MAX_PREVIEW_BYTES, rawJson -> {
+        binding.placeholder.setText(PreviewLogic.loadingText());
+
+        PreviewLogic.load(this, filePath, PreviewLogic.DOCUMENT_MAX_BYTES, preview -> {
             if (isFinishing() || binding == null) return;
-            PreviewLogic.Preview preview = PreviewLogic.parse(rawJson, filePath);
             binding.placeholder.setText(preview.text);
         });
     }

@@ -8,27 +8,22 @@ import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 
-import com.waydirect.bridge.NativeEngine;
-import com.waydirect.bridge.RouteLogger;
 import com.waydirect.databinding.ActivityTextViewerBinding;
 import com.waydirect.logic.PreviewLogic;
 
 /**
  * Lightweight viewer for text-like files: .txt .json .md .html .htm .xml .csv .log .odin .java .c .h
  *
- * Heavy read is done by native ACTION_READ_TEXT_FILE (capped, binary refused).
- * {@link PreviewLogic} parses/formats the reply; this screen only displays it.
+ * <p>Android glue only: toolbar, progress text and display. All read flow,
+ * parsing and status text live in {@link PreviewLogic}.
  *
  * Launch: TextViewerActivity.open(context, absolutePath);
  */
 public class TextViewerActivity extends AppCompatActivity {
 
     public static final String EXTRA_FILE_PATH = "file_path";
-    private static final String ROUTE = "preview";
-    private static final int MAX_BYTES = 256 * 1024;
 
     private ActivityTextViewerBinding binding;
-    private String filePath;
 
     public static void open(Context context, String filePath) {
         Intent intent = new Intent(context, TextViewerActivity.class);
@@ -42,9 +37,9 @@ public class TextViewerActivity extends AppCompatActivity {
         binding = ActivityTextViewerBinding.inflate(getLayoutInflater());
         setContentView(binding.getRoot());
 
-        filePath = getIntent().getStringExtra(EXTRA_FILE_PATH);
+        String filePath = getIntent().getStringExtra(EXTRA_FILE_PATH);
         if (filePath == null || filePath.isEmpty()) {
-            Toast.makeText(this, "No file path", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, PreviewLogic.missingPathToast(), Toast.LENGTH_SHORT).show();
             finish();
             return;
         }
@@ -54,29 +49,12 @@ public class TextViewerActivity extends AppCompatActivity {
         binding.btnClose.setOnClickListener(v -> finish());
         binding.filePathLabel.setText(filePath);
         binding.content.setMovementMethod(new ScrollingMovementMethod());
-        binding.content.setText("Reading…");
+        binding.content.setText(PreviewLogic.loadingText());
 
-        RouteLogger.step(this, ROUTE, "open", filePath);
-        loadViaNative();
-    }
-
-    private void loadViaNative() {
-        NativeEngine.readTextFileAsync(filePath, MAX_BYTES, rawJson -> {
+        PreviewLogic.load(this, filePath, PreviewLogic.TEXT_MAX_BYTES, preview -> {
             if (isFinishing() || binding == null) return;
-            PreviewLogic.Preview preview = PreviewLogic.parse(rawJson, filePath);
-            logPreview(preview);
             binding.content.setText(preview.text);
         });
-    }
-
-    private void logPreview(PreviewLogic.Preview preview) {
-        if (preview.parseError != null) {
-            RouteLogger.error(this, ROUTE, "parse " + preview.parseError);
-        } else if (preview.nativeError != null) {
-            RouteLogger.error(this, ROUTE, "native_error " + preview.nativeError);
-        } else {
-            RouteLogger.step(this, ROUTE, "ok", "chars=" + preview.text.length());
-        }
     }
 
     @Override
